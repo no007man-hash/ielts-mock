@@ -42,3 +42,20 @@ jobs:
           touch build.log
           tail -c 60000 build.log > build-log.txt
           gh release create "log-${{ github.run_number }}" build-log.txt --title "Build log ${{ github.run_number }}" --notes "Failed build log" --prerelease
+  website:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: app/src/main/assets }
+      - id: deploy
+        uses: actions/deploy-pages@v4
