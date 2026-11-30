@@ -339,22 +339,50 @@ function alertBox(t){app.innerHTML='<div class="wrap"><div class="warnbox"></div
 function start(m,n){const t=loadTest(m,n);if(!t)return;({L:listenExam,R:readExam,W:writeExam,S:speakExam})[m](t,n)}
 
 /* ---------- audio ---------- */
-const VOICES=['buttery','airy','rounded','glassy'];
+const LEG={buttery:'f0',airy:'f1',rounded:'m0',glassy:'m2'};const vkey=v=>LEG[v]||v||'f0';
 let audioTok=0,uid=0;const pend={};
 window.__ttsDone=(id,ok)=>{const f=pend[id];if(f){delete pend[id];f(ok)}};
 function stopAudio(){audioTok++;try{NATIVE&&NATIVE.stop()}catch(e){}for(const k in pend){const f=pend[k];delete pend[k];f(false)}try{hasSynth()&&speechSynthesis.cancel()}catch(e){}}
 async function nativeReady(){for(let i=0;i<30;i++){const s=NATIVE.status();if(s===1)return true;if(s===-1)return false;await sleep(200)}return false}
+const FEM=/^(mrs|ms|miss|nadia|priya|lucy|leila|hana|sophie|olivia|mia|maya|lily|lena|hannah|grace|fatima|ellie|ella|chloe|anna|amira|aisha|fiona|kirsty|judith|ruth|joanna|carol|helen|kate|sarah|emma|jane|mary|ruth|claire|lisa|julia|laura|rachel|jessica|amy|zara|nina|rosa|sara|emily|alice|lucy|isabel|maria|linda|susan|karen|helen|diana|jenny|sophia|nora|tara|layla|yasmin|farah|rina|mei|yuki|priyanka|joanne|carla|nicola|eva|ava|zoe|holly|megan|beth|kim)$/i;
+const MAL=/^(mr|tom|sam|ben|ravi|daniel|raj|oscar|omar|michael|martin|mark|marcus|leo|kenji|josh|jake|jack|dev|ali|leon|david|james|john|peter|paul|chris|adam|alex|max|ryan|harry|george|henry|luke|matt|matthew|nick|simon|steve|tim|tony|will|william|robert|richard|andrew|ahmed|hassan|rahul|arjun|carlos|diego|liam|noah|ethan|owen|dan|rob|joe|ian|greg|kevin|brian|gary|frank|edward|charlie|felix|hugo|kai|ken|ross|scott|sean|neil|colin|patrick|tariq|imran|karim|yusuf|hiro|wei|jamal)$/i;
+function gOf(name,lines){const w=String(name||'').replace(/[^A-Za-z ]/g,' ').trim().split(/\s+/);if(/^dr$|^professor$/i.test(w[0])&&w[1])w.shift();
+ if(FEM.test(w[0]))return 'f';if(MAL.test(w[0]))return 'm';
+ for(const t of lines){const m=t.match(/(?:[Mm]y name(?:'s| is)|I'm|I am|[Tt]his is|[Ii]t's)\s+(?:Dr\.?\s+|Professor\s+)?([A-Z][a-z]+)/);if(m){if(FEM.test(m[1]))return 'f';if(MAL.test(m[1]))return 'm'}}return ''}
+function scriptLines(part){const sps=part.speakers||[];const ids=[...new Set(part.script.map(x=>x.sp))];const used={f:0,m:0};const map={};
+ ids.forEach((id,i)=>{const sp=sps.find(z=>z.id===id)||{};let g=gOf(sp.name,part.script.filter(x=>x.sp===id).map(x=>x.text));if(!g){const prev=ids.slice(0,i).map(j=>map[j]&&map[j][0]);g=prev.length&&prev[prev.length-1]==='f'?'m':(prev.length?'f':'f')}map[id]=g+(used[g]++%2)});
+ return part.script.map(x=>({text:x.text,voice:map[x.sp]}))}
+const NAR='m2';
+/* best natural voice on this device, by gender */
+let VP=null;
+function voicePool(){if(VP&&VP.n===speechSynthesis.getVoices().length)return VP;const all=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+ const bad=/compact|eloquence|novelty|bells|bad news|whisper|zarvox|trinoids|albert|jester|organ|bubbles|boing|cellos|wobble|superstar|ralph|fred|junior|kathy|grandma|grandpa|rocko|shelley|flo|eddy|reed|sandy|good news|hysterical|pipe|princess/i;
+ const F=/female|serena|kate|martha|libby|sonia|susan|samantha|karen|moira|tessa|fiona|zira|hazel|catherine|aria|jenny|emma|maisie|stephanie|ava|allison|nicky|victoria|amy|olivia|natasha|clara|mia|sienna|ada|emily|nova|shelly/i,M=/(^|\W)male|daniel|arthur|oliver|george|ryan|thomas|guy|david|mark|james|rishi|aaron|gordon|lee|brian|christopher|eric|william|alfie|elliot|ethan|noah|liam|ollie|tom|evan|andrew|steffan|roger/i;
+ const sc=v=>{const n=v.name;let s=0;if(bad.test(n))s-=1000;if(/natural|neural|online|premium|enhanced|wavenet/i.test(n))s+=60;if(/google/i.test(n))s+=25;if(/microsoft/i.test(n)&&!/online|natural/i.test(n))s-=10;if(/GB/i.test(v.lang))s+=20;else if(/US/i.test(v.lang))s+=8;if(v.localService===false)s+=5;return s};
+ const sorted=all.filter(v=>!bad.test(v.name)).sort((a,b)=>sc(b)-sc(a));
+ const f=sorted.filter(v=>F.test(v.name)&&!M.test(v.name.replace(/female/i,''))),m=sorted.filter(v=>M.test(v.name)&&!/female/i.test(v.name));
+ const rest=sorted.filter(v=>!f.includes(v)&&!m.includes(v));
+ VP={n:speechSynthesis.getVoices().length,f:f.length?f:rest.length?rest:sorted,m:m.length?m:rest.length?rest:sorted};return VP}
+function pickVoice(key){const P=voicePool();const g=key[0]==='m'?'m':'f',k=+key[1]||0;const L=P[g];if(!L||!L.length)return {v:null,p:1};
+ const v=L[k%L.length];const same=L.length<=k;return {v,p:same?(g==='m'?.9:1.1):1}}
+function chunks(t){const out=[];let cur='';for(const s of t.match(/[^.!?]+[.!?]*["')]*\s*/g)||[t]){if((cur+s).length>180&&cur){out.push(cur.trim());cur=s}else cur+=s}if(cur.trim())out.push(cur.trim());return out}
+let vTried=false;async function voicesReady(){if(vTried)return;vTried=true;for(let i=0;i<10&&!speechSynthesis.getVoices().length;i++)await sleep(100)}
+function sayOne(text,key,my){return new Promise(res=>{const u=new SpeechSynthesisUtterance(text);const pv=pickVoice(key);if(pv.v){u.voice=pv.v;u.lang=pv.v.lang}else u.lang='en-GB';
+ u.rate=/iPhone|iPad|Macintosh/.test(navigator.userAgent)?.9:.88;u.pitch=pv.p;u.volume=1;let started=false;const to=setTimeout(()=>{if(!started){speechSynthesis.cancel();res('fail')}},6000);
+ const est=setTimeout(()=>res(my!==audioTok?'stopped':'ok'),Math.max(8000,text.length*120));
+ u.onstart=()=>{started=true;clearTimeout(to)};u.onend=()=>{clearTimeout(to);clearTimeout(est);res(my!==audioTok?'stopped':'ok')};u.onerror=ev=>{clearTimeout(to);clearTimeout(est);res(ev.error==='interrupted'||ev.error==='canceled'||my!==audioTok?'stopped':'fail')};speechSynthesis.speak(u)})}
 async function say(lines){
- const my=audioTok;
+ const my=audioTok;let prev=null;
  if(NATIVE){if(!(await nativeReady()))return 'fail';
-  for(const l of lines){if(my!==audioTok)return 'stopped';const id='u'+(++uid);const ok=await new Promise(res=>{pend[id]=res;try{NATIVE.speak(l.text,Math.max(0,VOICES.indexOf(l.voice)),id)}catch(e){res(false)}});if(my!==audioTok)return 'stopped';if(!ok)return 'fail'}
+  for(const l of lines){if(my!==audioTok)return 'stopped';const key=vkey(l.voice);if(prev!==null)await sleep(prev===key?250:550);prev=key;
+   const code=(key[0]==='m'?10:0)+(+key[1]||0);const id='u'+(++uid);const ok=await new Promise(res=>{pend[id]=res;try{NATIVE.speak(l.text,code,id)}catch(e){res(false)}});if(my!==audioTok)return 'stopped';if(!ok)return 'fail'}
   return 'ok'}
  if(!hasSynth())return 'fail';
- return new Promise(res=>{try{speechSynthesis.cancel();const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));let started=false,done=false;const fin=v=>{if(!done){done=true;clearTimeout(to);res(v)}};const to=setTimeout(()=>{if(!started){speechSynthesis.cancel();fin('fail')}},5000);
-  lines.forEach((l,i)=>{const u=new SpeechSynthesisUtterance(l.text);u.lang='en-GB';u.rate=.95;const k=Math.max(0,VOICES.indexOf(l.voice));if(vs.length)u.voice=vs[k%vs.length];u.pitch=[1,1.2,.85,1.05][k];u.onstart=()=>{started=true;clearTimeout(to)};if(i===lines.length-1)u.onend=()=>fin(my!==audioTok?'stopped':'ok');u.onerror=ev=>fin(ev.error==='interrupted'||ev.error==='canceled'||my!==audioTok?'stopped':'fail');speechSynthesis.speak(u)})}catch(e){res('fail')}});
+ try{speechSynthesis.cancel()}catch(e){}await voicesReady();
+ for(const l of lines){const key=vkey(l.voice);if(prev!==null)await sleep(prev===key?250:550);prev=key;
+  for(const c of chunks(l.text)){if(my!==audioTok)return 'stopped';const r=await sayOne(c,key,my);if(r!=='ok')return r}}
+ return my!==audioTok?'stopped':'ok';
 }
-function scriptLines(part){const ids=[...new Set(part.script.map(x=>x.sp))];return part.script.map(x=>({text:x.text,voice:VOICES[ids.indexOf(x.sp)%3]}))}
-const NAR='glassy';
 function awake(on){try{NATIVE&&NATIVE.keepAwake(on)}catch(e){}}
 function openHelp(){return NATIVE?'<div class="warnbox"><b>শব্দ শুনতে পাচ্ছেন না?</b><ol><li>ফোনের সাইলেন্ট মোড বন্ধ করে মিডিয়া ভলিউম বাড়ান।</li><li>ফোনের Settings → Text-to-speech (টেক্সট টু স্পিচ) এ যান, ইঞ্জিন হিসেবে Google Speech Services বেছে নিন, আর English (UK বা US) ভয়েস ডাউনলোড করুন।</li><li>অ্যাপটা বন্ধ করে আবার খুলুন।</li></ol>'+'<button class="btn ghost" id="tset" style="margin-top:8px">ভয়েস সেটিংস খুলুন</button></div>':'<div class="warnbox"><b>শব্দ শুনতে পাচ্ছেন না?</b><ol><li>iPhone-এর পাশের সাইলেন্ট সুইচ বন্ধ করে ভলিউম বাড়ান।</li><li>Chrome, Edge বা Safari ব্যবহার করুন।</li><li>iPhone-এ Settings → Accessibility → Spoken Content → Voices থেকে একটা English ভয়েস ডাউনলোড করুন।</li><li>পেজটা আবার লোড করুন।</li></ol></div>'}
 function bindHelp(){const b=$('tset');if(b)b.onclick=()=>{try{NATIVE.openSettings()}catch(e){}}}

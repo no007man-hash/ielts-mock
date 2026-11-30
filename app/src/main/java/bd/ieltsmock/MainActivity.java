@@ -29,6 +29,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private TextToSpeech tts;
     private volatile int state = 0; // 0 starting, 1 ready, -1 failed
     private final List<Voice> voices = new ArrayList<>();
+    private final List<Voice> male = new ArrayList<>(), female = new ArrayList<>();
     private SpeechRecognizer stt;
     private volatile boolean listening = false;
     private static final int REQ_MIC = 7;
@@ -70,6 +71,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 }
                 voices.addAll(gb);
                 voices.addAll(other);
+                for (Voice v : voices) {
+                    String n = v.getName().toLowerCase(Locale.ROOT);
+                    if (n.matches(".*(gbb|gbd|rjs|iol|iom|tpd|male|-m-|_m_|#male).*") && !n.contains("female")) male.add(v);
+                    else if (n.matches(".*(gba|gbc|gbg|sfg|iob|iog|tpc|tpf|female|-f-|_f_|#female).*")) female.add(v);
+                }
             }
         } catch (Exception ignored) { }
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
@@ -91,9 +97,19 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         @JavascriptInterface public void speak(String text, int voice, String id) {
             if (state != 1) { done(id, false); return; }
             try {
-                if (voices.size() > 1) tts.setVoice(voices.get(Math.abs(voice) % Math.min(voices.size(), 4)));
-                tts.setPitch(PITCH[Math.abs(voice) % PITCH.length]);
-                tts.setSpeechRate(0.95f);
+                int g = Math.abs(voice) / 10, k = Math.abs(voice) % 10;
+                List<Voice> pool = g == 1 ? male : female;
+                float pitch = 1.0f;
+                if (pool.isEmpty()) {
+                    pool = voices;
+                    pitch = g == 1 ? 0.88f : 1.08f;
+                }
+                if (!pool.isEmpty()) {
+                    if (k >= pool.size()) pitch = g == 1 ? 0.92f : 1.06f;
+                    tts.setVoice(pool.get(k % pool.size()));
+                }
+                tts.setPitch(pitch);
+                tts.setSpeechRate(0.9f);
                 Bundle b = new Bundle();
                 int r = tts.speak(text, TextToSpeech.QUEUE_FLUSH, b, id);
                 if (r != TextToSpeech.SUCCESS) done(id, false);
