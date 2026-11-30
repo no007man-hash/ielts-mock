@@ -103,15 +103,16 @@ groups:[{type:"mcq",instruction:"Choose the correct letter, A, B or C.",items:[
 {n:21,text:"What problem did the students have during the field trip?",options:["The weather was worse than expected.","They could not reach some of their planned locations.","The ranger was not available to help them."],answer:"B",why_bn:"পূর্ব দিকের boardwalk বন্ধ থাকায় দুটো point-এ যেতে পারেনি।"},
 {n:22,text:"What surprised the students about the nitrate levels?",options:["They were highest near the farmland stream.","They were lower than in previous years.","They were much higher than they had predicted."],answer:"C",why_bn:"কৃষিজমির কাছে বেশি হবে আশা করেছিল, কিন্তু এত বেশি নয়।"},
 {n:23,text:"What does the tutor say about the explanation for the high nitrate levels?",options:["It should be presented as a possibility.","It is probably incorrect.","It needs to be checked with the ranger."],answer:"A",why_bn:"এক দিনের নমুনা, তাই possible explanation হিসেবে বলতে হবে।"},
-{n:24,text:"What does the tutor advise the students to do with the bird data?",options:["analyse it in more detail","use it in the main report","leave it out of the report"],answer:"C",why_bn:"নির্ভরযোগ্য নয়, মূল রিপোর্ট থেকে বাদ দিতে বলেছেন।"},
-{n:25,text:"How many slides does the tutor recommend?",options:["about twelve","eight or nine","no more than ten"],answer:"B",why_bn:"১২টা পরিকল্পনা ছিল; tutor বলেছেন ৮ বা ৯টা।"}]},
-{type:"match",instruction:"Who will present each part of the presentation? Write the correct letter, A or B, next to Questions 26-29. A Hannah, B Ben. Then answer Question 30.",options:[{k:"A",t:"Hannah"},{k:"B",t:"Ben"}],items:[
-{n:26,text:"background",answer:"B",why_bn:"Ben background আর wetland-এর গুরুত্ব বলবে।"},
-{n:27,text:"methods",answer:"A",why_bn:"Hannah নিজে লিখেছে, তাই methods সে বলবে।"},
-{n:28,text:"results",answer:"A",why_bn:"statistics-এর কাজ Hannah করেছে।"},
-{n:29,text:"conclusions",answer:"B",why_bn:"শেষে conclusions আর recommendations Ben বলবে।"}]},
+{n:24,text:"What does the tutor advise the students to do with the bird data?",options:["analyse it in more detail","use it in the main report","leave it out of the report"],answer:"C",why_bn:"নির্ভরযোগ্য নয়, মূল রিপোর্ট থেকে বাদ দিতে বলেছেন।"}]},
+
+{type:"match",instruction:"Who will present each part of the presentation? Write the correct letter, A or B, next to Questions 25-28. A Hannah, B Ben.",options:[{k:"A",t:"Hannah"},{k:"B",t:"Ben"}],items:[
+{n:25,text:"background",answer:"B",why_bn:"Ben background আর wetland-এর গুরুত্ব বলবে।"},
+{n:26,text:"methods",answer:"A",why_bn:"Hannah নিজে লিখেছে, তাই methods সে বলবে।"},
+{n:27,text:"results",answer:"A",why_bn:"statistics-এর কাজ Hannah করেছে।"},
+{n:28,text:"conclusions",answer:"B",why_bn:"শেষে conclusions আর recommendations Ben বলবে।"}]},
 {type:"mcq",instruction:"Choose the correct letter, A, B or C.",items:[
-{n:30,text:"How will the students show the nitrate results?",options:["in a table","on a coloured map","in a series of photos"],answer:"B",why_bn:"table নয়, রঙিন map-এ দেখাবে।"}]}]},
+{n:29,text:"How will the students show the nitrate results?",options:["in a table","on a coloured map","in a series of photos"],answer:"B",why_bn:"table নয়, রঙিন map-এ দেখাবে।"},
+{n:30,text:"How many slides does the tutor recommend?",options:["about twelve","no more than ten","eight or nine"],answer:"C",why_bn:"১২টা পরিকল্পনা ছিল; tutor বলেছেন ৮ বা ৯টা।"}]}]},
 {title:"a lecture on urban heat islands",speakers:[{id:"A",name:"Lecturer"}],
 script:[
 {sp:"A",text:"Today's lecture is about a phenomenon that affects almost every large city in the world, the urban heat island. As cities grow and the climate warms, this is becoming an increasingly important issue for planners and public health officials."},
