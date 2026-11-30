@@ -55,7 +55,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/configure-pages@v5
+      - name: Add recorded audio to the website
+        run: |
+          mkdir -p site && cp -r app/src/main/assets/. site/
+          if [ -d audio ]; then cp -r audio site/audio; fi
       - uses: actions/upload-pages-artifact@v4
-        with: { path: app/src/main/assets }
+        with: { path: site }
       - id: deploy
         uses: actions/deploy-pages@v4

@@ -15,7 +15,15 @@ function start(m,n){const t=loadTest(m,n);if(!t)return;({L:listenExam,R:readExam
 const LEG={buttery:'f0',airy:'f1',rounded:'m0',glassy:'m2'};const vkey=v=>LEG[v]||v||'f0';
 let audioTok=0,uid=0;const pend={};
 window.__ttsDone=(id,ok)=>{const f=pend[id];if(f){delete pend[id];f(ok)}};
-function stopAudio(){audioTok++;try{NATIVE&&NATIVE.stop()}catch(e){}for(const k in pend){const f=pend[k];delete pend[k];f(false)}try{hasSynth()&&speechSynthesis.cancel()}catch(e){}}
+const AUDIO_BASE=/^https?:/.test(location.protocol)?'audio/':'https://no007man-hash.github.io/ielts-mock/audio/';
+let player=null,clipsOff=false,clipDone=null;
+function playClip(url){const my=audioTok;if(!player){player=new Audio();player.preload='auto'}
+ return new Promise(res=>{let started=false;const fin=v=>{if(clipDone!==fin)return;clipDone=null;clearTimeout(to);player.onended=player.onerror=player.onplaying=null;res(my!==audioTok?'stopped':v)};clipDone=fin;
+  const to=setTimeout(()=>{if(!started){try{player.pause()}catch(e){}fin('fail')}},20000);
+  player.onplaying=()=>{started=true;clearTimeout(to)};player.onended=()=>fin('ok');player.onerror=()=>fin('fail');
+  try{player.src=url;player.playbackRate=1;const p=player.play();if(p&&p.catch)p.catch(()=>fin('fail'))}catch(e){fin('fail')}})}
+async function speak2(name,lines){if(!clipsOff){const r=await playClip(AUDIO_BASE+name+'.mp3');if(r!=='fail')return r;if(/^nar\//.test(name))clipsOff=true}return say(lines)}
+function stopAudio(){audioTok++;try{if(player)player.pause()}catch(e){}if(clipDone)clipDone('stopped');try{NATIVE&&NATIVE.stop()}catch(e){}for(const k in pend){const f=pend[k];delete pend[k];f(false)}try{hasSynth()&&speechSynthesis.cancel()}catch(e){}}
 async function nativeReady(){for(let i=0;i<30;i++){const s=NATIVE.status();if(s===1)return true;if(s===-1)return false;await sleep(200)}return false}
 const FEM=/^(mrs|ms|miss|nadia|priya|lucy|leila|hana|sophie|olivia|mia|maya|lily|lena|hannah|grace|fatima|ellie|ella|chloe|anna|amira|aisha|fiona|kirsty|judith|ruth|joanna|carol|helen|kate|sarah|emma|jane|mary|ruth|claire|lisa|julia|laura|rachel|jessica|amy|zara|nina|rosa|sara|emily|alice|lucy|isabel|maria|linda|susan|karen|helen|diana|jenny|sophia|nora|tara|layla|yasmin|farah|rina|mei|yuki|priyanka|joanne|carla|nicola|eva|ava|zoe|holly|megan|beth|kim)$/i;
 const MAL=/^(mr|tom|sam|ben|ravi|daniel|raj|oscar|omar|michael|martin|mark|marcus|leo|kenji|josh|jake|jack|dev|ali|leon|david|james|john|peter|paul|chris|adam|alex|max|ryan|harry|george|henry|luke|matt|matthew|nick|simon|steve|tim|tony|will|william|robert|richard|andrew|ahmed|hassan|rahul|arjun|carlos|diego|liam|noah|ethan|owen|dan|rob|joe|ian|greg|kevin|brian|gary|frank|edward|charlie|felix|hugo|kai|ken|ross|scott|sean|neil|colin|patrick|tariq|imran|karim|yusuf|hiro|wei|jamal)$/i;
@@ -112,7 +120,7 @@ function intro(m,n){
   const c=$('chk');
   if(!audioPossible()){c.innerHTML=openHelp();bindHelp();if(m==='L'){cur.lmode='read';$('go').textContent='পড়ে প্র্যাকটিস শুরু করুন'}return}
   c.innerHTML='<div class="okbox"><b>সাউন্ড টেস্ট</b> (আসল পরীক্ষার মতো)। হেডফোন লাগিয়ে বাটনটা চাপুন।<div class="actions" style="margin-top:10px"><button class="btn yel" id="snd">সাউন্ড টেস্ট চালান</button></div><div id="sndq"></div></div>';
-  $('snd').onclick=async()=>{$('snd').disabled=true;$('sndq').textContent='বাজছে…';const r=await say([{text:'This is a sound check. You should hear this voice clearly. If you can, you are ready to begin the test.',voice:NAR}]);$('snd').disabled=false;
+  $('snd').onclick=async()=>{$('snd').disabled=true;$('sndq').textContent='বাজছে…';const r=await speak2('nar/check',[{text:'This is a sound check. You should hear this voice clearly. If you can, you are ready to begin the test.',voice:NAR}]);$('snd').disabled=false;
    if(r!=='ok'){$('sndq').innerHTML=openHelp()+(m==='L'?'<button class="btn ghost" id="rd">পড়ে প্র্যাকটিস মোড</button>':'');bindHelp();if($('rd'))$('rd').onclick=()=>{cur.lmode='read';$('go').textContent='পড়ে প্র্যাকটিস শুরু করুন';$('rd').disabled=true};return}
    $('sndq').innerHTML='<p style="margin-top:10px">শুনতে পেয়েছেন?</p><div class="actions" style="margin-top:4px"><button class="btn" id="sy">হ্যাঁ, শুনেছি</button><button class="btn ghost" id="sn">না, শুনিনি</button></div>';
    $('sy').onclick=()=>{cur.lmode='audio';$('sndq').innerHTML='<p style="margin-top:10px;color:var(--ok);font-weight:600">ঠিক আছে, এখন টেস্ট শুরু করুন।</p>'};
@@ -138,17 +146,17 @@ function listenExam(parts,n){
    if(my!==audioTok||!cur.submit)return;const a=i*10+1,b=a+9;
    document.querySelectorAll('.part').forEach((el,k)=>el.classList.toggle('now',k===i));$('part'+(i+1)).scrollIntoView({block:'start',behavior:'smooth'});
    aud.classList.add('playing');$('ast').textContent='Part '+(i+1)+' · নির্দেশনা';
-   let r=await say([{text:'Part '+(i+1)+'. First, you have some time to look at questions '+a+' to '+b+'.',voice:NAR}]);
+   let r=await speak2('nar/intro'+(i+1),[{text:'Part '+(i+1)+'. First, you have some time to look at questions '+a+' to '+b+'.',voice:NAR}]);
    if(r==='stopped'||my!==audioTok)return;if(r==='fail')return audioFail(fin);
    aud.classList.remove('playing');await wait(30,'প্রশ্ন '+a+'–'+b+' পড়ে নিন');if(my!==audioTok||!cur.submit)return;
-   aud.classList.add('playing');await say([{text:'Now listen carefully and answer questions '+a+' to '+b+'.',voice:NAR}]);
+   aud.classList.add('playing');await speak2('nar/now'+(i+1),[{text:'Now listen carefully and answer questions '+a+' to '+b+'.',voice:NAR}]);
    $('ast').textContent='Part '+(i+1)+' বাজছে…';
-   r=await say(scriptLines(parts[i]));if(r==='stopped'||my!==audioTok)return;if(r==='fail')return audioFail(fin);
-   await say([{text:'That is the end of Part '+(i+1)+'.',voice:NAR}]);aud.classList.remove('playing');
+   r=await speak2('L'+n+'p'+(i+1),scriptLines(parts[i]));if(r==='stopped'||my!==audioTok)return;if(r==='fail')return audioFail(fin);
+   await speak2('nar/end'+(i+1),[{text:'That is the end of Part '+(i+1)+'.',voice:NAR}]);aud.classList.remove('playing');
    if(i<3)await wait(10,'পরের পার্ট আসছে');
   }
   if(my!==audioTok||!cur.submit)return;
-  await say([{text:'That is the end of the listening test. You now have two minutes to check your answers.',voice:NAR}]);
+  await speak2('nar/final',[{text:'That is the end of the listening test. You now have two minutes to check your answers.',voice:NAR}]);
   document.querySelectorAll('.part').forEach(el=>el.classList.remove('now'));
   $('ast').textContent='অডিও শেষ। উত্তর মিলিয়ে নিতে ২ মিনিট।';startTimer(120,fin,60);
  };

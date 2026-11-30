@@ -40,6 +40,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         super.onCreate(saved);
         web = new WebView(this);
         WebSettings s = web.getSettings();
+        s.setMediaPlaybackRequiresUserGesture(false);
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
