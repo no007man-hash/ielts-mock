@@ -3,6 +3,13 @@ package bd.ieltsmock;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.Manifest;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import org.json.JSONObject;
+import java.util.ArrayList;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
@@ -13,7 +20,6 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -23,6 +29,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private TextToSpeech tts;
     private volatile int state = 0; // 0 starting, 1 ready, -1 failed
     private final List<Voice> voices = new ArrayList<>();
+    private SpeechRecognizer stt;
+    private volatile boolean listening = false;
+    private static final int REQ_MIC = 7;
     private static final float[] PITCH = {1.0f, 1.18f, 0.86f, 1.06f};
 
     @Override
@@ -92,6 +101,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
         @JavascriptInterface public String getItem(String k) { return prefs().getString(k, null); }
         @JavascriptInterface public void setItem(String k, String v) { prefs().edit().putString(k, v).apply(); }
+        @JavascriptInterface public boolean sttAvailable() { return SpeechRecognizer.isRecognitionAvailable(MainActivity.this); }
+        @JavascriptInterface public void sttStart() { runOnUiThread(MainActivity.this::startListening); }
+        @JavascriptInterface public void sttStop() { runOnUiThread(MainActivity.this::stopListening); }
         @JavascriptInterface public void stop() { try { tts.stop(); } catch (Exception ignored) { } }
         @JavascriptInterface public void keepAwake(final boolean on) {
             runOnUiThread(() -> {
@@ -109,6 +121,79 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
     }
 
+    private void js(String fn, String a, String b) {
+        final String code = "window." + fn + "&&window." + fn + "(" + JSONObject.quote(a) + (b == null ? "" : "," + JSONObject.quote(b)) + ")";
+        runOnUiThread(() -> web.evaluateJavascript(code, null));
+    }
+
+    private void startListening() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+            return;
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) { js("__sttState", "idle", "unavailable"); return; }
+        try { if (tts != null) tts.stop(); } catch (Exception ignored) { }
+        listening = true;
+        js("__sttState", "listening", "");
+        listenOnce();
+    }
+
+    private void listenOnce() {
+        if (!listening) return;
+        if (stt == null) {
+            stt = SpeechRecognizer.createSpeechRecognizer(this);
+            stt.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle b) { }
+                @Override public void onBeginningOfSpeech() { }
+                @Override public void onRmsChanged(float v) { }
+                @Override public void onBufferReceived(byte[] b) { }
+                @Override public void onEndOfSpeech() { }
+                @Override public void onEvent(int t, Bundle b) { }
+                @Override public void onPartialResults(Bundle b) {
+                    ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (r != null && !r.isEmpty()) js("__sttPartial", r.get(0), null);
+                }
+                @Override public void onResults(Bundle b) {
+                    ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (r != null && !r.isEmpty()) js("__sttFinal", r.get(0), null);
+                    restart();
+                }
+                @Override public void onError(int e) {
+                    if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { listening = false; js("__sttState", "idle", "denied"); return; }
+                    if (e == SpeechRecognizer.ERROR_NETWORK || e == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) { listening = false; js("__sttState", "idle", "network"); return; }
+                    restart();
+                }
+            });
+        }
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-GB");
+        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
+        try { stt.startListening(i); } catch (Exception ex) { listening = false; js("__sttState", "idle", "error"); }
+    }
+
+    private void restart() {
+        if (!listening) { js("__sttState", "idle", "stopped"); return; }
+        web.postDelayed(this::listenOnce, 250);
+    }
+
+    private void stopListening() {
+        listening = false;
+        try { if (stt != null) stt.stopListening(); } catch (Exception ignored) { }
+        js("__sttState", "idle", "stopped");
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        if (code == REQ_MIC) {
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) startListening();
+            else js("__sttState", "idle", "denied");
+        }
+    }
+
     private SharedPreferences prefs() { return getSharedPreferences("ielts", MODE_PRIVATE); }
 
     @Override
@@ -121,6 +206,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     @Override
     protected void onDestroy() {
         if (tts != null) tts.shutdown();
+        if (stt != null) stt.destroy();
         super.onDestroy();
     }
 }
