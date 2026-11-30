@@ -1,0 +1,14 @@
+import json,re,os
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+P=json.load(open('src/pieces.json'))
+read=P['read'].replace("function readExam(parts,n){\n resetShell();","function readExam(parts,n){\n resetShell();view='exam';")
+read=read.replace("cur={mod:m};setMod(MODN[m]+' · Test '+n+' · ফলাফল');","cur={mod:m};view='result';setMod(MODN[m]+' · Test '+n+' · ফলাফল');")
+read=read.replace("(n<30?'<button class=\"btn ghost\" id=\"next\">Test '+(n+1)+'</button>':'')","(available(m,n+1)?'<button class=\"btn ghost\" id=\"next\">Test '+(n+1)+'</button>':'')")
+js='{\n'+P['head']+P['valid']+P['shell']+read+P['chart']+open('src/new.js').read()+'\n}'
+css=open('src/style.css').read()
+css=css.replace('Inter,"Hind Siliguri",system-ui,sans-serif','"Inter","Roboto","Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif')
+tests=sorted([f for f in os.listdir('app/src/main/assets/tests') if f.endswith('.js')],key=lambda f:int(re.sub(r'\D','',f)))
+head='<!DOCTYPE html>\n<html lang="bn">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<title>IELTS মক টেস্ট</title>\n<style>'+css+'\nbody{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}\n</style>\n'+''.join('<script src="tests/%s"></script>\n'%t for t in tests)+'</head>\n<body>\n<header class="bar">\n  <button class="brand" id="brand"><i></i>IELTS Mock</button>\n  <span id="mod"></span>\n  <div class="right"><span class="timer" id="timer"></span><button class="xbtn" id="exit" hidden>প্রস্থান</button></div>\n</header>\n<main id="app"></main>\n<footer class="navq" id="nav" hidden><div class="nums" id="nums"></div><button class="btn" id="submit">জমা দিন</button></footer>\n<script>\n'
+open('app/src/main/assets/index.html','w').write(head+js+'\n</script>\n</body>\n</html>\n')
+open('/tmp/a.js','w').write(js)
+print('built with',len(tests),'test files')

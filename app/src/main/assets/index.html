@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IELTS মক টেস্ট</title>
+<style>
+/* VOICE everyday study, calm and exact, like sitting the real exam
+   IDEA the computer-delivered IELTS test screen: black candidate bar, white paper, numbered navigator along the bottom
+   PICTURE the exam screen itself: passage and questions side by side, timer always visible
+   COLOUR white paper, black bar, exam yellow for the current question, maroon for actions, green and red only for marking
+   TYPE Inter for exam English + Hind Siliguri for Bengali help text
+   LAYOUT one-screen app: bar on top, scrolling work area, navigator at bottom; phone: passage/questions toggle */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--paper:light-dark(#f4f4f2,#1c1c20);--ink:light-dark(#141414,#ededee);--mute:light-dark(#62626a,#a6a6ae);--line:light-dark(#dcdcd8,#34343a);--bar:#111;--yel:#ffd23f;--act:light-dark(#7a1630,#d2486b);--ok:light-dark(#127a3e,#4cc77f);--okb:light-dark(#e2f5e9,#123222);--no:light-dark(#c0283a,#ff6b7a);--nob:light-dark(#fde6e8,#3a161b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Inter","Roboto","Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.bn{font-family:"Hind Siliguri",Inter,sans-serif}
+h1,h2,h3,h4{line-height:1.15;margin:0 0 10px;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0 0 10px}
+header.bar{background:var(--bar);color:#fff;display:flex;align-items:center;gap:12px;padding:8px max(2vw,12px);flex-wrap:wrap}
+.brand{font-weight:800;font-size:17px;display:flex;align-items:center;gap:8px;cursor:pointer;background:none;border:0;color:#fff;font-family:Inter;min-height:40px}
+.brand i{width:22px;height:22px;border-radius:6px;background:var(--yel);display:inline-block}
+#mod{font-size:14px;color:#cfcfcf;font-family:"Hind Siliguri"}
+.right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.timer{font:700 17px Inter;font-variant-numeric:tabular-nums;white-space:nowrap;padding:4px 12px;border-radius:8px;background:#ffffff1a}
+.timer:empty{display:none}
+.timer.warn{background:var(--yel);color:#111}
+.xbtn{background:transparent;color:#fff;border:1px solid #ffffff55;border-radius:8px;min-height:38px;padding:0 12px;font:500 14px "Hind Siliguri";cursor:pointer}
+main{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+main.fixed{overflow:hidden;display:flex;flex-direction:column}
+footer.navq{border-top:1px solid var(--line);background:var(--paper);padding:8px max(2vw,12px);display:flex;align-items:center;gap:10px}
+footer.navq[hidden]{display:none}
+.nums{display:flex;gap:6px;overflow-x:auto;flex:1;padding:2px}
+.nums button{flex:none;min-width:40px;height:40px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Inter;cursor:pointer;padding:0 8px}
+.nums button.done{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.nums button.cur{outline:3px solid var(--yel);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:10px;border:0;font:600 16px "Hind Siliguri",Inter;cursor:pointer;background:var(--act);color:#fff;text-decoration:none;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.yel{background:var(--yel);color:#111}
+.btn:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+.home h1{font-size:clamp(32px,5vw,48px)}
+.lead{color:var(--mute);max-width:64ch;font-family:"Hind Siliguri"}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:24px 0 32px}
+.card{border:1.5px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px;background:var(--bg);text-align:left;color:var(--ink);cursor:pointer;font:inherit}
+.card:hover{border-color:var(--ink)}
+.card .ic{width:46px;height:46px;border-radius:12px;background:var(--bar);color:var(--yel);display:grid;place-items:center;margin-bottom:6px}
+.card .ic svg{width:24px;height:24px}
+.card h3{font-size:20px;margin:0}
+.card span{font-size:14.5px;color:var(--mute);font-family:"Hind Siliguri"}
+.card b.go{margin-top:auto;padding-top:10px;color:var(--act);font-family:"Hind Siliguri"}
+.hist{border-top:2px solid var(--ink)}
+.hist .row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.hist .band{font:800 22px Inter;text-align:right;white-space:nowrap}
+.empty{color:var(--mute);padding:14px 0;font-family:"Hind Siliguri"}
+.rules{background:var(--paper);border-radius:14px;padding:18px 20px;margin-top:28px;font-family:"Hind Siliguri"}
+.rules ul{margin:6px 0 0;padding-left:20px}
+.intro{max-width:720px}
+.intro .meta{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 18px}
+.intro .meta span{background:var(--paper);border-radius:8px;padding:6px 12px;font-size:15px;font-family:"Hind Siliguri"}
+.intro ol{font-family:"Hind Siliguri";padding-left:20px}
+.paper{max-width:860px;margin:0 auto;padding:20px max(3vw,16px) 40px}
+.part{margin-bottom:30px}
+.part h3{background:var(--paper);padding:10px 14px;border-radius:8px;font-size:17px}
+.ins{font-size:15px}
+.ins b{font-weight:700}
+.form{border:1.5px solid var(--ink);border-radius:6px;padding:16px 18px}
+.form h4{text-align:center;font-size:17px}
+.frow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.frow:last-child{border-bottom:0}
+.frow .k{width:11em;font-weight:600}
+input.gap{font:16px Inter;min-height:40px;width:11em;max-width:100%;padding:6px 10px;border:1.5px solid var(--mute);border-radius:6px;background:var(--bg);color:var(--ink)}
+input.gap::placeholder{color:var(--mute);font-weight:700;text-align:center}
+.q{padding:12px 0;border-bottom:1px solid var(--line)}
+.q p{margin-bottom:6px}
+.q p b.n{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:14px;margin-right:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;cursor:pointer;min-height:44px}
+.opt:hover{background:var(--paper)}
+.opt input{width:20px;height:20px;margin-top:2px;accent-color:var(--ink);flex:none}
+.tf{display:flex;gap:6px;flex-wrap:wrap}
+.tf .opt{border:1.5px solid var(--line);padding:6px 12px}
+select.sel{font:16px Inter;min-height:42px;padding:6px 10px;border-radius:6px;border:1.5px solid var(--mute);background:var(--bg);color:var(--ink)}
+.mt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.box{border:1.5px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0;font-size:15px}
+.audio{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.audio .st{font-family:"Hind Siliguri";font-size:15px;color:var(--mute);flex:1}
+.wave{display:flex;gap:3px;align-items:center;height:24px}
+.wave i{width:4px;height:8px;background:var(--act);border-radius:2px}
+.playing .wave i{animation:w 1s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.15s}.wave i:nth-child(3){animation-delay:.3s}.wave i:nth-child(4){animation-delay:.45s}
+@keyframes w{50%{height:24px}}
+@media(prefers-reduced-motion:reduce){.playing .wave i{animation:none;height:16px}}
+.split{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0}
+.pane{overflow:auto;padding:20px max(2.5vw,16px) 40px;-webkit-overflow-scrolling:touch}
+.pane.l{border-right:4px solid var(--line);background:var(--bg)}
+.pane.l p{font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.7}
+.pane.l p b{font-family:Inter}
+.tabs{display:none;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--paper)}
+.tabs button{flex:1;min-height:40px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px "Hind Siliguri";cursor:pointer}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.chart{margin:14px 0 4px}
+.cg{display:grid;grid-template-columns:2.2em repeat(5,minmax(0,1fr));height:220px;align-items:end;gap:0 6px;border-bottom:1.5px solid var(--ink);position:relative}
+.yax{height:100%;display:flex;flex-direction:column;justify-content:space-between;font-size:13px;color:var(--mute);text-align:right;padding-right:4px;transform:translateY(8px)}
+.grp{height:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;background:repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 25%)}
+.grp i{width:38%;max-width:26px;display:block;position:relative}
+.grp i.a{background:#9a9aa2}.grp i.b{background:var(--ink)}
+.grp i span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:600 12px Inter;font-style:normal;padding-bottom:2px}
+.cx{display:grid;grid-template-columns:2.2em repeat(5,minmax(0,1fr));gap:0 6px;font-size:13px;text-align:center;padding-top:4px}
+.leg{display:flex;gap:16px;font-size:14px;margin-top:6px}
+.leg i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+textarea{width:100%;font:16px/1.6 Inter;padding:12px 14px;border:1.5px solid var(--mute);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}
+.wc{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-top:6px;font-family:"Hind Siliguri"}
+.wc b{color:var(--ink);font-family:Inter}
+.wc.low b{color:var(--no)}
+.sp{max-width:760px;margin:0 auto;padding:24px max(3vw,16px) 40px}
+.exam{display:flex;gap:14px;align-items:flex-start;background:var(--paper);border-radius:14px;padding:18px}
+.exam .av{width:52px;height:52px;border-radius:50%;background:var(--bar);flex:none;display:grid;place-items:center;color:var(--yel)}
+.exam .av svg{width:28px;height:28px}
+.exam .qt{font-size:19px;font-weight:600}
+.exam .pl{font-size:13px;color:var(--mute);font-family:"Hind Siliguri"}
+.cue{border:2px solid var(--ink);border-radius:10px;padding:16px 18px;margin-top:12px;background:var(--bg)}
+.cue ul{margin:6px 0;padding-left:20px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}
+.mic.on{background:var(--no);color:#fff;border-color:var(--no)}
+.partial{font-size:14px;color:var(--mute);min-height:1.4em;font-style:italic}
+.phase{font:700 15px "Hind Siliguri";padding:8px 12px;border-radius:8px;background:var(--yel);color:#111;display:inline-block;margin:12px 0 0}
+.res{max-width:960px;margin:0 auto;padding:24px max(3vw,16px) 48px}
+.score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 28px;align-items:center;border-bottom:2px solid var(--ink);padding-bottom:20px;margin-bottom:20px}
+.score .big{font:800 clamp(72px,12vw,112px)/1 Inter;letter-spacing:-.03em}
+.score .lbl{font-family:"Hind Siliguri";color:var(--mute)}
+.crit{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin:14px 0}
+.crit div{background:var(--paper);border-radius:10px;padding:10px 12px;font-size:14px}
+.crit b{display:block;font:800 26px Inter}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.r{font-weight:700;white-space:nowrap}
+td.r.y{color:var(--ok)}td.r.n{color:var(--no)}
+.fb{font-family:"Hind Siliguri"}
+.fb h3{margin-top:22px}
+.fb ul{padding-left:20px}
+.corr{border-left:3px solid var(--line);padding:6px 0 6px 12px;margin:10px 0}
+.corr .o{color:var(--no);text-decoration:line-through}
+.corr .g{color:var(--ok);font-weight:600}
+.load{display:flex;gap:10px;align-items:center;padding:18px;background:var(--paper);border-radius:12px;font-family:"Hind Siliguri"}
+.load i{width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--act);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+details{margin-top:18px;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+summary{cursor:pointer;font-weight:600;font-family:"Hind Siliguri";min-height:30px}
+.tr p{font-size:15px;margin:4px 0}
+.note{font-size:14px;color:var(--mute);font-family:"Hind Siliguri"}
+@media(max-width:860px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px){.split{display:flex;flex-direction:column}.pane{flex:1}.pane.l{border-right:0}.pane.hide{display:none}.tabs{display:flex}}
+@media(max-width:520px){.cards{grid-template-columns:minmax(0,1fr)}.frow .k{width:100%}#mod{display:none}.score{grid-template-columns:minmax(0,1fr)}.hist .row{grid-template-columns:minmax(0,1fr) auto}.hist .row .d{display:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute)}}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5em,1fr));gap:10px;margin:18px 0 28px}
+.tile{border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);color:var(--ink);text-align:left;cursor:pointer;font:inherit;min-height:84px;display:flex;flex-direction:column;justify-content:space-between}
+.tile:hover{border-color:var(--ink)}
+.tile b{font:800 18px Inter}
+.tile span{font-size:13px;color:var(--mute);font-family:"Hind Siliguri"}
+.tile.ready span{color:var(--ok)}
+.tile .bd{font:800 20px Inter;color:var(--act)}
+.crumb{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.warnbox{background:var(--nob);color:var(--ink);border-radius:12px;padding:14px 16px;margin:14px 0;font-family:"Hind Siliguri"}
+.okbox{background:var(--okb);border-radius:12px;padding:14px 16px;margin:14px 0;font-family:"Hind Siliguri"}
+.warnbox ol,.okbox ol{margin:6px 0 0;padding-left:20px}
+.gen{max-width:640px;margin:0 auto;padding:32px max(4vw,16px)}
+.gen .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center;font-family:"Hind Siliguri"}
+.gen .row b.s{font-weight:600;white-space:nowrap}
+.gen .row b.s.y{color:var(--ok)}.gen .row b.s.n{color:var(--no)}
+.bar2{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:16px 0}
+.bar2 i{display:block;height:100%;background:var(--act);transition:width .4s}
+.ptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.ptabs button{min-height:40px;padding:0 14px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px Inter;cursor:pointer}
+.ptabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.part.now h3{background:var(--yel);color:#111}
+.optlist{display:grid;gap:2px;margin:8px 0 10px;border:1.5px solid var(--line);border-radius:8px;padding:10px 14px;font-size:15px}
+.cd{font:700 15px Inter;font-variant-numeric:tabular-nums}
+.why{font-size:13.5px;color:var(--mute);font-family:"Hind Siliguri";margin-top:2px}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin:0 0 18px}
+.parts div{background:var(--paper);border-radius:10px;padding:10px 12px;font-size:14px}
+.parts b{display:block;font:800 22px Inter}
+.chartfig{position:relative;height:280px;margin:10px 0}
+.chartfig svg{position:absolute;inset:0;width:100%;height:100%}
+.chartfig svg text{font:12.5px Inter;fill:var(--ink)}
+.ctab{overflow-x:auto;margin:10px 0}
+.ctab td,.ctab th{font-size:14px;white-space:nowrap}
+.ctab td.num{text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;border-radius:2px}
+
+body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+</style>
+<script src="tests/t1.js"></script>
+</head>
+<body>
+<header class="bar">
+  <button class="brand" id="brand"><i></i>IELTS Mock</button>
+  <span id="mod"></span>
+  <div class="right"><span class="timer" id="timer"></span><button class="xbtn" id="exit" hidden>প্রস্থান</button></div>
+</header>
+<main id="app"></main>
+<footer class="navq" id="nav" hidden><div class="nums" id="nums"></div><button class="btn" id="submit">জমা দিন</button></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const app=$('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').toLowerCase().replace(/[‘’`]/g,"'").replace(/[^a-z0-9%]/g,'');
+const fx=b=>Number(b).toFixed(1);
+const round=a=>{const f=Math.floor(a),d=a-f;return d<.25?f:d<.75?f+.5:f+1};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const LT=[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[2,2],[1,1],[0,0]];
+const RT=[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[2,2],[1,1],[0,0]];
+const conv=(t,n)=>t.find(r=>n>=r[0])[1];
+const store={get(k,d){try{const A=window.AndroidTTS;const v=A&&A.getItem?A.getItem(k):localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{const A=window.AndroidTTS;const s=JSON.stringify(v);if(A&&A.setItem)A.setItem(k,s);else localStorage.setItem(k,s)}catch(e){}}};
+const wcount=s=>(String(s).trim().match(/\S+/g)||[]).length;
+
+function vGroups(o,a,b,kind){
+ if(!o||!Array.isArray(o.groups))throw 'groups missing';
+ const seen={};
+ for(const g of o.groups){if(!g||!Array.isArray(g.items))throw 'items missing';g.type=String(g.type||'').toLowerCase();
+  if(!['gap','mcq','match','tfng','ynng'].includes(g.type))throw 'bad type '+g.type;
+  if(g.type==='match'){if(!Array.isArray(g.options)||g.options.length<2)throw 'match options';g.options=g.options.map(x=>({k:String(x.k||x.key||'').trim(),t:String(x.t||x.text||'')}))}
+  for(const it of g.items){const n=+it.n;if(!(n>=a&&n<=b)||seen[n])throw 'numbering '+n;seen[n]=1;it.n=n;
+   if(g.type==='gap'){let an=Array.isArray(it.answer)?it.answer:[it.answer];an=an.map(String).filter(x=>x.trim());if(!an.length)throw 'gap answer';it.answer=an;if(!String(it.text||'').includes('___'))it.text=String(it.text||'')+' ___'}
+   else if(g.type==='mcq'){if(!Array.isArray(it.options)||it.options.length<3)throw 'mcq options';it.answer=String(it.answer||'').trim().toUpperCase().charAt(0);if('ABCDE'.indexOf(it.answer)<0||'ABCDE'.indexOf(it.answer)>=it.options.length)throw 'mcq answer'}
+   else if(g.type==='match'){it.answer=String(it.answer||'').trim();const ks=g.options.map(x=>x.k.toLowerCase());if(!ks.includes(it.answer.toLowerCase()))throw 'match answer'}
+   else{it.answer=String(it.answer||'').trim().toUpperCase().replace('NOTGIVEN','NOT GIVEN');const ok=g.type==='tfng'?['TRUE','FALSE','NOT GIVEN']:['YES','NO','NOT GIVEN'];if(!ok.includes(it.answer))throw 'tf answer'}}}
+ for(let n=a;n<=b;n++)if(!seen[n])throw 'missing q '+n;
+ return o;
+}
+const VAL={
+ L:(o,p)=>{if(!Array.isArray(o.script)||o.script.length<4)throw 'script';o.script=o.script.map(x=>({sp:String(x.sp||'A'),text:String(x.text||'')})).filter(x=>x.text);return vGroups(o,(p-1)*10+1,p*10)},
+ R:(o,p)=>{if(!Array.isArray(o.paragraphs)||o.paragraphs.length<4)throw 'paragraphs';return vGroups(o,RR[p-1][0],RR[p-1][1])},
+ W:o=>{const c=o&&o.task1&&o.task1.chart;if(!c||!Array.isArray(c.categories)||!Array.isArray(c.series)||!c.series.length)throw 'chart';c.type=String(c.type||'bar').toLowerCase();c.series=c.series.slice(0,4).map(s=>({name:String(s.name||''),values:(s.values||[]).map(Number)}));if(!o.task2||!o.task2.prompt)throw 'task2';return o},
+ S:o=>{if(!o||!Array.isArray(o.part1)||!o.part2||!Array.isArray(o.part3))throw 'speaking';return o}
+};
+/* ---------- shell helpers ---------- */
+let tInt=null,exitArm=null,cur={};
+function stopTimer(){clearInterval(tInt);tInt=null;$('timer').textContent='';$('timer').classList.remove('warn')}
+function startTimer(sec,onEnd,warnAt){stopTimer();const end=Date.now()+sec*1000;const tick=()=>{const l=Math.max(0,Math.round((end-Date.now())/1000));$('timer').textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0');$('timer').classList.toggle('warn',l<=(warnAt??300));if(l<=0){stopTimer();onEnd()}};tick();tInt=setInterval(tick,1000)}
+function setMod(t){$('mod').textContent=t;$('exit').hidden=!t}
+function navNums(list,onClick){$('nav').hidden=false;$('submit').hidden=false;$('nums').innerHTML=list.map(x=>'<button data-n="'+esc(x)+'">'+esc(x)+'</button>').join('');$('nums').onclick=e=>{const b=e.target.closest('button');if(b)onClick(b.dataset.n)}}
+function ans(n){const el=$('a'+n);if(el)return el.value;const r=document.querySelector('input[name="a'+n+'"]:checked');return r?r.value:''}
+function markNav(){for(const b of $('nums').children){if(/^\d+$/.test(b.dataset.n))b.classList.toggle('done',ans(b.dataset.n).trim()!=='')}}
+app.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.q)markNav()});
+app.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.q)markNav()});
+$('brand').onclick=()=>{if(!$('exit').hidden)$('exit').click();else home()};
+$('exit').onclick=()=>{if(exitArm){clearTimeout(exitArm);exitArm=null;$('exit').textContent='প্রস্থান';const m=cur.mod;genToken++;m?modPage(m):home();return}$('exit').textContent='নিশ্চিত? আবার চাপুন';exitArm=setTimeout(()=>{exitArm=null;$('exit').textContent='প্রস্থান'},3000)};
+$('submit').onclick=()=>{if(cur.submit)cur.submit()};
+function resetShell(){stopTimer();stopAudio();stopDict();genToken++;cur={};$('nav').hidden=true;$('submit').hidden=false;app.className='';app.scrollTop=0}
+
+/* ---------- question rendering ---------- */
+function gapInput(n){return '<input class="gap" id="a'+n+'" data-q="'+n+'" aria-label="Question '+n+'" placeholder="'+n+'" autocomplete="off" autocapitalize="off" spellcheck="false">'}
+function nb(n){return '<b class="n">'+n+'</b>'}
+function renderGroups(groups){return groups.map(g=>{const nums=g.items.map(i=>i.n);let h='<div class="grp-q"><p class="ins"><b>Questions '+Math.min(...nums)+(nums.length>1?'–'+Math.max(...nums):'')+'</b><br>'+esc(g.instruction||'')+'</p>';
+ if(g.type==='gap'){const rows=g.items.map(it=>{const parts=String(it.text).split('___');return '<div class="frow" id="qb'+it.n+'"><span>'+esc(parts[0])+gapInput(it.n)+esc(parts.slice(1).join(' '))+'</span></div>'}).join('');h+=g.heading?'<div class="form"><h4>'+esc(g.heading)+'</h4>'+rows+'</div>':rows}
+ else if(g.type==='mcq')h+=g.items.map(it=>'<div class="q" id="qb'+it.n+'"><p>'+nb(it.n)+esc(it.text)+'</p>'+it.options.map((o,i)=>'<label class="opt"><input type="radio" name="a'+it.n+'" value="'+'ABCDE'[i]+'" data-q="'+it.n+'"><span><b>'+'ABCDE'[i]+'</b>&nbsp; '+esc(String(o).replace(/^[A-E][.)]\s*/,''))+'</span></label>').join('')+'</div>').join('');
+ else if(g.type==='match')h+='<div class="optlist">'+g.options.map(o=>'<div><b>'+esc(o.k)+'</b>&nbsp; '+esc(o.t)+'</div>').join('')+'</div>'+g.items.map(it=>'<div class="mt" id="qb'+it.n+'"><span>'+nb(it.n)+esc(it.text)+'</span><select class="sel" id="a'+it.n+'" data-q="'+it.n+'" aria-label="Question '+it.n+'"><option value=""></option>'+g.options.map(o=>'<option value="'+esc(o.k)+'">'+esc(o.k)+'</option>').join('')+'</select></div>').join('');
+ else{const ops=g.type==='tfng'?['TRUE','FALSE','NOT GIVEN']:['YES','NO','NOT GIVEN'];h+=g.items.map(it=>'<div class="q" id="qb'+it.n+'"><p>'+nb(it.n)+esc(it.text)+'</p><div class="tf">'+ops.map(o=>'<label class="opt"><input type="radio" name="a'+it.n+'" value="'+o+'" data-q="'+it.n+'"><span>'+o+'</span></label>').join('')+'</div></div>').join('')}
+ return h+'</div>'}).join('')}
+function keyMap(parts){const k={};parts.forEach((p,pi)=>p.groups.forEach(g=>g.items.forEach(it=>k[it.n]={type:g.type,answer:it.answer,why:it.why_bn,part:pi+1})));return k}
+function isRight(k,v){if(k.type==='gap'){const nv=norm(v);if(!nv)return false;return k.answer.some(a=>{const na=norm(a);return na===nv||norm(a.replace(/\(.*?\)/g,''))===nv||na.replace(/^(the|a|an)/,'')===nv.replace(/^(the|a|an)/,'')})}return String(v).trim().toLowerCase()===String(k.answer).toLowerCase()}
+function addHist(m,n,band,detail){const h=store.get('ielts-hist',[]);h.unshift({m,n,band,detail,d:new Date().toISOString()});store.set('ielts-hist',h.slice(0,60));const b=store.get('ielts-best',{});const key=m+'-'+n;if(band!=null&&(b[key]==null||band>b[key]))b[key]=band;store.set('ielts-best',b)}
+
+/* ---------- reading ---------- */
+function passageHTML(p,i){return '<p class="note" style="font-family:Inter">READING PASSAGE '+(i+1)+'</p><h3>'+esc(p.title)+'</h3>'+(p.subtitle?'<p><i>'+esc(p.subtitle)+'</i></p>':'')+p.paragraphs.map(x=>'<p>'+(x.label?'<b>'+esc(x.label)+'</b>&nbsp; ':'')+esc(x.text)+'</p>').join('')}
+function readExam(parts,n){
+ resetShell();view='exam';cur.mod='R';setMod('Reading · Test '+n);app.className='fixed';const K=keyMap(parts);
+ app.innerHTML='<div class="tabs"><button class="on" data-t="l">প্যাসেজ</button><button data-t="r">প্রশ্ন</button></div><div class="split"><div class="pane l" id="pl"><div class="ptabs" id="pt">'+parts.map((_,i)=>'<button data-p="'+i+'">Passage '+(i+1)+'</button>').join('')+'</div><div id="ptxt"></div></div><div class="pane r" id="pr">'+parts.map((p,i)=>'<div class="rq" id="rq'+i+'"><p class="ins"><b>Questions '+RR[i][0]+'–'+RR[i][1]+'</b> are based on Reading Passage '+(i+1)+'.</p>'+renderGroups(p.groups)+'</div>').join('')+'</div></div>';
+ const tabs=app.querySelector('.tabs');const mob=()=>matchMedia('(max-width:800px)').matches;
+ const show=t=>{tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('pl').classList.toggle('hide',mob()&&t!=='l');$('pr').classList.toggle('hide',mob()&&t!=='r')};
+ tabs.onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
+ let curP=-1;const setP=i=>{if(i===curP)return;curP=i;$('ptxt').innerHTML=passageHTML(parts[i],i);$('pl').scrollTop=0;$('pr').scrollTop=0;$('pt').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.p===i));parts.forEach((_,k)=>{$('rq'+k).hidden=k!==i})};
+ $('pt').onclick=e=>{const b=e.target.closest('button');if(b){setP(+b.dataset.p);if(mob())show('l')}};
+ setP(0);if(mob())show('l');
+ navNums(Array.from({length:40},(_,i)=>String(i+1)),x=>{const p=+x<=13?0:+x<=26?1:2;setP(p);if(mob())show('r');const el=$('qb'+x);if(el)el.scrollIntoView({block:'center',behavior:'smooth'})});
+ const fin=()=>finishLR('R',n,parts,K);cur.submit=fin;startTimer(3600,fin,600);
+}
+
+/* ---------- L/R results ---------- */
+function finishLR(m,n,parts,K){
+ stopTimer();stopAudio();const rows=[];let c=0;const per=parts.map(()=>[0,0]);
+ for(let q=1;q<=40;q++){const k=K[q];if(!k)continue;const v=ans(q),ok=isRight(k,v);if(ok)c++;per[k.part-1][0]+=ok?1:0;per[k.part-1][1]++;
+  let shown=k.type==='gap'?k.answer.join(' / '):k.answer;rows.push([q,v,shown,ok,k.why])}
+ const band=conv(m==='L'?LT:RT,c);addHist(m,n,band,c+'/40 সঠিক');
+ cur={mod:m};view='result';setMod(MODN[m]+' · Test '+n+' · ফলাফল');$('exit').hidden=true;$('nav').hidden=true;app.className='';
+ app.innerHTML='<div class="res"><div class="score"><div class="big">'+fx(band)+'</div><div><h2>'+MODN[m]+' ব্যান্ড</h2><p class="lbl">৪০টির মধ্যে '+c+'টি সঠিক। '+(m==='R'?'Academic Reading-এর':'Listening-এর')+' সাধারণ রূপান্তর তালিকা অনুযায়ী।</p></div></div>'+
+ '<div class="parts">'+per.map((x,i)=>'<div>'+(m==='L'?'Part ':'Passage ')+(i+1)+'<b>'+x[0]+'/'+x[1]+'</b></div>').join('')+'</div>'+
+ '<h3 class="bn">উত্তর মিলিয়ে দেখুন</h3><div class="scroll"><table class="stack"><thead><tr><th>প্রশ্ন</th><th>আপনার উত্তর</th><th>সঠিক উত্তর</th><th>ফল</th></tr></thead><tbody>'+
+ rows.map(r=>'<tr><td data-l="প্রশ্ন">'+r[0]+'</td><td data-l="আপনার উত্তর">'+(esc(r[1])||'<span class="note">খালি</span>')+'</td><td data-l="সঠিক উত্তর">'+esc(r[2])+(r[4]?'<div class="why">'+esc(r[4])+'</div>':'')+'</td><td data-l="ফল" class="r '+(r[3]?'y':'n')+'">'+(r[3]?'সঠিক':'ভুল')+'</td></tr>').join('')+'</tbody></table></div>'+
+ parts.map((p,i)=>'<details><summary>'+(m==='L'?'Part '+(i+1)+'-এর ট্রান্সক্রিপ্ট':'Passage '+(i+1)+' আবার পড়ুন')+'</summary><div class="tr">'+(m==='L'?tScript(p):passageHTML(p,i))+'</div></details>').join('')+
+ '<div class="actions"><button class="btn" id="again">আবার দিন</button>'+(available(m,n+1)?'<button class="btn ghost" id="next">Test '+(n+1)+'</button>':'')+'<button class="btn ghost" id="all">সব টেস্ট</button></div></div>';
+ $('again').onclick=()=>intro(m,n);if($('next'))$('next').onclick=()=>intro(m,n+1);$('all').onclick=()=>modPage(m);app.scrollTop=0;
+}
+
+const SC=['var(--ink)','#8f8f98','var(--act)','#2f7bf5'];
+function chartBlock(c){
+ if(c.type==='table')return '<div class="ctab"><table><thead><tr><th>'+esc(c.unit?'('+c.unit+')':'')+'</th>'+c.series.map(s=>'<th>'+esc(s.name)+'</th>').join('')+'</tr></thead><tbody>'+c.categories.map((cat,i)=>'<tr><td>'+esc(cat)+'</td>'+c.series.map(s=>'<td class="num">'+esc(s.values[i]??'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+ const leg=c.type==='pie'?'<div class="legend">'+c.categories.map((x,i)=>'<span><i style="background:'+PIE[i%PIE.length]+'"></i>'+esc(x)+'</span>').join('')+'</div>':'<div class="legend">'+c.series.map((s,i)=>'<span><i style="background:'+SC[i]+'"></i>'+esc(s.name)+'</span>').join('')+'</div>';
+ return '<div class="chartfig" id="cf"><svg id="csvg" role="img" aria-label="'+esc(c.title)+'"></svg></div>'+leg;
+}
+const PIE=['#1d1d1f','#7a1630','#2f7bf5','#e0a100','#127a3e','#8f8f98','#c86b2a','#6b4fa8'];
+let cro=null;
+function drawChart(c){const s=$('csvg');if(!s)return;if(cro)cro.disconnect();
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;let h='';
+  if(c.type==='pie'){const k=c.series.length,r=Math.min(H/2-26,W/k/2-10);c.series.forEach((se,j)=>{const cx=W/k*(j+.5),cy=H/2+8;let a0=-Math.PI/2;const tot=se.values.reduce((a,b)=>a+(b||0),0)||1;se.values.forEach((v,i)=>{const a1=a0+v/tot*Math.PI*2;const x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);h+='<path d="M'+cx+' '+cy+'L'+x0+' '+y0+'A'+r+' '+r+' 0 '+(a1-a0>Math.PI?1:0)+' 1 '+x1+' '+y1+'Z" fill="'+PIE[i%PIE.length]+'" stroke="var(--bg)" stroke-width="1.5"/>';const am=(a0+a1)/2;if(v/tot>.05)h+='<text x="'+(cx+r*.68*Math.cos(am))+'" y="'+(cy+r*.68*Math.sin(am)+4)+'" text-anchor="middle" style="fill:#fff;font-weight:700">'+esc(v)+'%</text>';a0=a1});h+='<text x="'+cx+'" y="14" text-anchor="middle" style="font-weight:700">'+esc(se.name)+'</text>'})}
+  else{const L=40,R=10,T=14,B=W<520?44:30;const all=c.series.flatMap(x=>x.values).filter(v=>isFinite(v));let mx=Math.max(...all,1);const step=Math.pow(10,Math.floor(Math.log10(mx)));mx=Math.ceil(mx/step*2)/2*step;const y=v=>T+(H-T-B)*(1-v/mx);const nC=c.categories.length,cw=(W-L-R)/nC;
+   for(let t=0;t<=4;t++){const v=mx*t/4,yy=y(v);h+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(yy+4)+'" text-anchor="end">'+esc(+v.toFixed(2))+'</text>'}
+   c.categories.forEach((cat,i)=>{const cx=L+cw*(i+.5);const lab=String(cat);const short=W<520&&lab.length>8?lab.slice(0,7)+'…':lab;if(c.type!=='line'||nC<=8||i%2===0)h+='<text x="'+cx+'" y="'+(H-B+16)+'" text-anchor="middle"'+(W<520&&c.type!=='line'?' transform="rotate(-20 '+cx+' '+(H-B+16)+')"':'')+'>'+esc(short)+'</text>'});
+   if(c.type==='line'){c.series.forEach((se,j)=>{const pts=se.values.map((v,i)=>[L+cw*(i+.5),y(v||0)]);h+='<polyline fill="none" stroke="'+SC[j]+'" stroke-width="2.5" points="'+pts.map(p=>p.join(',')).join(' ')+'"/>'+pts.map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.5" fill="'+SC[j]+'"/>').join('')})}
+   else{const k=c.series.length,bw=Math.min(28,cw*.8/k);c.categories.forEach((_,i)=>{const x0=L+cw*(i+.5)-bw*k/2;c.series.forEach((se,j)=>{const v=se.values[i]||0;h+='<rect x="'+(x0+j*bw)+'" y="'+y(v)+'" width="'+(bw-2)+'" height="'+(y(0)-y(v))+'" fill="'+SC[j]+'"/>'})})}
+   h+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="var(--ink)" stroke-width="1.5"/>'+(c.unit?'<text x="4" y="10" style="font-size:11.5px">'+esc(c.unit)+'</text>':'')}
+  s.innerHTML=h};
+ cro=new ResizeObserver(draw);cro.observe(s);draw()}
+/* ---------- offline app: bundled tests + phone voice ---------- */
+const TESTS=window.TESTS||{L:{},R:{},W:{},S:{}};
+const NATIVE=window.AndroidTTS||null;
+let genToken=0;const capsP=Promise.resolve();
+const hasSynth=()=>('speechSynthesis' in window)&&!!window.SpeechSynthesisUtterance;
+const audioPossible=()=>!!NATIVE||hasSynth();
+const MODN={L:'Listening',R:'Reading',W:'Writing',S:'Speaking'};
+const RR=[[1,13],[14,26],[27,40]];
+function available(m,n){return !!(TESTS[m]&&TESTS[m][n])}
+function loadTest(m,n){const t=TESTS[m][n];if(!t)return null;const arr=Array.isArray(t)?t:[t];try{return arr.map((x,i)=>VAL[m](JSON.parse(JSON.stringify(x)),i+1))}catch(e){alertBox('এই টেস্টে একটা সমস্যা আছে ('+e+')।');return null}}
+function alertBox(t){app.innerHTML='<div class="wrap"><div class="warnbox"></div><button class="btn ghost" id="bk">ফিরে যান</button></div>';app.querySelector('.warnbox').textContent=t;$('bk').onclick=home}
+function start(m,n){const t=loadTest(m,n);if(!t)return;({L:listenExam,R:readExam,W:writeExam,S:speakExam})[m](t,n)}
+
+/* ---------- audio ---------- */
+const VOICES=['buttery','airy','rounded','glassy'];
+let audioTok=0,uid=0;const pend={};
+window.__ttsDone=(id,ok)=>{const f=pend[id];if(f){delete pend[id];f(ok)}};
+function stopAudio(){audioTok++;try{NATIVE&&NATIVE.stop()}catch(e){}for(const k in pend){const f=pend[k];delete pend[k];f(false)}try{hasSynth()&&speechSynthesis.cancel()}catch(e){}}
+async function nativeReady(){for(let i=0;i<30;i++){const s=NATIVE.status();if(s===1)return true;if(s===-1)return false;await sleep(200)}return false}
+async function say(lines){
+ const my=audioTok;
+ if(NATIVE){if(!(await nativeReady()))return 'fail';
+  for(const l of lines){if(my!==audioTok)return 'stopped';const id='u'+(++uid);const ok=await new Promise(res=>{pend[id]=res;try{NATIVE.speak(l.text,Math.max(0,VOICES.indexOf(l.voice)),id)}catch(e){res(false)}});if(my!==audioTok)return 'stopped';if(!ok)return 'fail'}
+  return 'ok'}
+ if(!hasSynth())return 'fail';
+ return new Promise(res=>{try{speechSynthesis.cancel();const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));let started=false,done=false;const fin=v=>{if(!done){done=true;clearTimeout(to);res(v)}};const to=setTimeout(()=>{if(!started){speechSynthesis.cancel();fin('fail')}},5000);
+  lines.forEach((l,i)=>{const u=new SpeechSynthesisUtterance(l.text);u.lang='en-GB';u.rate=.95;const k=Math.max(0,VOICES.indexOf(l.voice));if(vs.length)u.voice=vs[k%vs.length];u.pitch=[1,1.2,.85,1.05][k];u.onstart=()=>{started=true;clearTimeout(to)};if(i===lines.length-1)u.onend=()=>fin(my!==audioTok?'stopped':'ok');u.onerror=ev=>fin(ev.error==='interrupted'||ev.error==='canceled'||my!==audioTok?'stopped':'fail');speechSynthesis.speak(u)})}catch(e){res('fail')}});
+}
+function scriptLines(part){const ids=[...new Set(part.script.map(x=>x.sp))];return part.script.map(x=>({text:x.text,voice:VOICES[ids.indexOf(x.sp)%3]}))}
+const NAR='glassy';
+function awake(on){try{NATIVE&&NATIVE.keepAwake(on)}catch(e){}}
+function openHelp(){return '<div class="warnbox"><b>শব্দ শুনতে পাচ্ছেন না?</b><ol><li>ফোনের সাইলেন্ট মোড বন্ধ করে মিডিয়া ভলিউম বাড়ান।</li><li>ফোনের Settings → Text-to-speech (টেক্সট টু স্পিচ) এ যান, ইঞ্জিন হিসেবে Google Speech Services বেছে নিন, আর English (UK বা US) ভয়েস ডাউনলোড করুন।</li><li>অ্যাপটা বন্ধ করে আবার খুলুন।</li></ol>'+(NATIVE?'<button class="btn ghost" id="tset" style="margin-top:8px">ভয়েস সেটিংস খুলুন</button>':'')+'</div>'}
+function bindHelp(){const b=$('tset');if(b)b.onclick=()=>{try{NATIVE.openSettings()}catch(e){}}}
+function stopDict(){}
+
+/* ---------- home & module pages ---------- */
+const IC={L:'<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>',R:'<path d="M2 5h7a3 3 0 013 3v12a2 2 0 00-2-2H2zM22 5h-7a3 3 0 00-3 3v12a2 2 0 012-2h8z"/>',W:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',S:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 17v4"/>'};
+const svgI=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'+IC[k]+'</svg>';
+const INFO={L:'৪ পার্ট · ৪০ প্রশ্ন · প্রায় ৩০ মিনিট',R:'৩ প্যাসেজ · ৪০ প্রশ্ন · ৬০ মিনিট',W:'Task 1 + Task 2 · ৬০ মিনিট',S:'৩ পার্ট · ১১–১৪ মিনিট'};
+const cnt=m=>Object.keys(TESTS[m]||{}).length;
+let view='home';
+function home(){
+ resetShell();setMod('');view='home';
+ const h=store.get('ielts-hist',[]);
+ app.innerHTML='<div class="wrap home"><h1 class="bn">IELTS মক টেস্ট</h1><p class="lead">Cambridge IELTS-এর ফরম্যাটে পূর্ণ মক টেস্ট। আসল কম্পিউটার-ভিত্তিক পরীক্ষার মতো টাইমার, প্রশ্ন নেভিগেটর আর অটো মার্কিং। ইন্টারনেট ছাড়াই চলে।</p><div class="cards">'+
+ 'LRWS'.split('').map(k=>'<button class="card" data-m="'+k+'"><div class="ic">'+svgI(k)+'</div><h3>'+MODN[k]+'</h3><span>'+INFO[k]+'</span><b class="go">'+cnt(k)+'টি টেস্ট →</b></button>').join('')+
+ '</div><h2 class="bn">আপনার আগের ফলাফল</h2><div class="hist">'+(h.length?h.slice(0,15).map(x=>'<div class="row"><div><b>'+esc(MODN[x.m]||x.m)+' · Test '+esc(x.n)+'</b> <span class="note">'+esc(x.detail||'')+'</span></div><div class="d note">'+esc(new Date(x.d).toLocaleString('bn-BD',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'</div><div class="band">'+esc(x.band==null?'–':fx(x.band))+'</div></div>').join(''):'<div class="empty">এখনো কোনো টেস্ট দেননি। প্রথম টেস্টের পর ব্যান্ড এখানে জমা থাকবে।</div>')+
+ '</div><div class="rules"><b>মনে রাখুন</b><ul><li>প্রশ্নগুলো Cambridge-এর ফরম্যাট আর কঠিনতা মেনে লেখা নতুন টেস্ট, বইয়ের প্রশ্ন নয়।</li><li>Listening ও Reading-এর ব্যান্ড ৪০ প্রশ্নের প্রচলিত রূপান্তর তালিকা থেকে আনুমানিক।</li><li>Writing ও Speaking-এ নমুনা উত্তর আর নিজে যাচাই করার চেকলিস্ট পাবেন।</li></ul></div></div>';
+ app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>modPage(b.dataset.m));
+}
+function modPage(m){
+ resetShell();setMod(MODN[m]);$('exit').hidden=true;view='mod';
+ const best=store.get('ielts-best',{});
+ app.innerHTML='<div class="wrap"><div class="crumb"><button class="btn ghost" id="bk">← সব মডিউল</button></div><h1>IELTS '+MODN[m]+'</h1><p class="lead">'+INFO[m]+'। একটা টেস্ট বেছে নিন।</p><div class="tiles">'+Array.from({length:30},(_,i)=>{const n=i+1,k=m+'-'+n,r=available(m,n);return '<button class="tile'+(r?' ready':'')+'" data-n="'+n+'"'+(r?'':' disabled style="opacity:.45;cursor:default"')+'><b>Test '+n+'</b>'+(best[k]!=null?'<span class="bd">'+fx(best[k])+'</span>':'')+'<span>'+(r?(best[k]!=null?'দেওয়া হয়েছে':'শুরু করুন'):'শীঘ্রই আসছে')+'</span></button>'}).join('')+'</div></div>';
+ $('bk').onclick=home;app.querySelectorAll('.tile:not([disabled])').forEach(b=>b.onclick=()=>intro(m,+b.dataset.n));
+}
+const RULES={L:['আসল পরীক্ষার মতো ৪টি পার্ট, প্রতিটায় ১০টি প্রশ্ন। প্রতিটা পার্টের আগে প্রশ্ন পড়ার সময় পাবেন।','অডিও একবারই বাজবে। শুনতে শুনতে উত্তর লিখুন। হেডফোন ব্যবহার করুন।','বানান ভুল হলে উত্তর ভুল ধরা হবে। শব্দসীমা (ONE WORD / A NUMBER) মানুন।','শেষে উত্তর মেলাতে ২ মিনিট পাবেন, তারপর নিজে থেকে জমা হবে।'],R:['৩টি প্যাসেজ, ৪০টি প্রশ্ন, ৬০ মিনিট, ঠিক আসল পরীক্ষার মতো।','উপরের Passage 1, 2, 3 বাটন বা নিচের নম্বর দিয়ে যেকোনো জায়গায় যান।','"প্যাসেজ" আর "প্রশ্ন" ট্যাব দিয়ে বদলান।','সময় শেষ হলে নিজে থেকে জমা হবে।'],W:['Task 1-এ ২০ মিনিট (কমপক্ষে ১৫০ শব্দ), Task 2-এ ৪০ মিনিট (কমপক্ষে ২৫০ শব্দ)।','নিচে Task 1 / Task 2 বাটন দিয়ে বদলান। লেখা নিজে থেকে সেভ হয়।','জমা দিলে Band 8 মানের নমুনা উত্তর আর নিজে যাচাই করার চেকলিস্ট পাবেন।'],S:['পরীক্ষক প্রশ্ন বলবেন। উত্তর জোরে জোরে বলুন, আসল পরীক্ষার মতো।','চাইলে উত্তরের মূল কথা টাইপ করে রাখতে পারেন, অথবা কিবোর্ডের মাইক দিয়ে বলে লিখে নিতে পারেন।','Part 2-এ ১ মিনিট প্রস্তুতি, তারপর ২ মিনিট বলা। শেষে নমুনা উত্তর আর দরকারি শব্দ পাবেন।']};
+function intro(m,n){
+ resetShell();cur.mod=m;setMod(MODN[m]+' · Test '+n);view='intro';
+ app.innerHTML='<div class="wrap intro"><div class="crumb"><button class="btn ghost" id="bk">← সব টেস্ট</button></div><h1>'+MODN[m]+' · Test '+n+'</h1><div class="meta"><span>'+INFO[m]+'</span></div><h3 class="bn">নির্দেশনা</h3><ol>'+RULES[m].map(x=>'<li>'+x+'</li>').join('')+'</ol><div id="chk"></div><div class="actions" id="acts"><button class="btn" id="go">টেস্ট শুরু করুন</button></div></div>';
+ $('bk').onclick=()=>modPage(m);$('go').onclick=()=>{cur.lmode=cur.lmode||'audio';const lm=cur.lmode;start(m,n);cur.lmode=lm};
+ if(m==='L'||m==='S'){
+  const c=$('chk');
+  if(!audioPossible()){c.innerHTML=openHelp();bindHelp();if(m==='L'){cur.lmode='read';$('go').textContent='পড়ে প্র্যাকটিস শুরু করুন'}return}
+  c.innerHTML='<div class="okbox"><b>সাউন্ড টেস্ট</b> (আসল পরীক্ষার মতো)। হেডফোন লাগিয়ে বাটনটা চাপুন।<div class="actions" style="margin-top:10px"><button class="btn yel" id="snd">সাউন্ড টেস্ট চালান</button></div><div id="sndq"></div></div>';
+  $('snd').onclick=async()=>{$('snd').disabled=true;$('sndq').textContent='বাজছে…';const r=await say([{text:'This is a sound check. You should hear this voice clearly. If you can, you are ready to begin the test.',voice:NAR}]);$('snd').disabled=false;
+   if(r!=='ok'){$('sndq').innerHTML=openHelp()+(m==='L'?'<button class="btn ghost" id="rd">পড়ে প্র্যাকটিস মোড</button>':'');bindHelp();if($('rd'))$('rd').onclick=()=>{cur.lmode='read';$('go').textContent='পড়ে প্র্যাকটিস শুরু করুন';$('rd').disabled=true};return}
+   $('sndq').innerHTML='<p style="margin-top:10px">শুনতে পেয়েছেন?</p><div class="actions" style="margin-top:4px"><button class="btn" id="sy">হ্যাঁ, শুনেছি</button><button class="btn ghost" id="sn">না, শুনিনি</button></div>';
+   $('sy').onclick=()=>{cur.lmode='audio';$('sndq').innerHTML='<p style="margin-top:10px;color:var(--ok);font-weight:600">ঠিক আছে, এখন টেস্ট শুরু করুন।</p>'};
+   $('sn').onclick=()=>{$('sndq').innerHTML=openHelp()+(m==='L'?'<button class="btn ghost" id="rd">পড়ে প্র্যাকটিস মোড</button>':'');bindHelp();if($('rd'))$('rd').onclick=()=>{cur.lmode='read';$('go').textContent='পড়ে প্র্যাকটিস শুরু করুন';$('rd').disabled=true}}};
+ }
+}
+window.__back=()=>{if(view==='home')return 'exit';if(view==='mod'){home();return 'ok'}if(view==='intro'||view==='result'){modPage(cur.mod||'L');return 'ok'}$('exit').click();return 'ok'};
+
+/* ---------- listening ---------- */
+let curParts=[];
+function listenExam(parts,n){
+ const mode=cur.lmode==='read'?'read':'audio';resetShell();cur.mod='L';setMod('Listening · Test '+n);view='exam';curParts=parts;
+ const K=keyMap(parts);
+ app.innerHTML='<div class="paper"><div class="audio" id="aud">'+(mode==='audio'?'<button class="btn yel" id="play">অডিও শুরু করুন</button><div class="wave"><i></i><i></i><i></i><i></i></div>':'')+'<div class="st" id="ast">'+(mode==='audio'?'প্রস্তুত হলে অডিও শুরু করুন। শুরু হলে থামানো যাবে না।':'পড়ে প্র্যাকটিস মোড: প্রতিটা পার্টের স্ক্রিপ্ট পড়ে উত্তর দিন। সময় ৩০ মিনিট।')+'</div><span class="cd" id="acd"></span></div>'+
+ parts.map((p,i)=>'<div class="part" id="part'+(i+1)+'"><h3>Part '+(i+1)+' · Questions '+(i*10+1)+'–'+(i*10+10)+'</h3>'+(mode==='read'?'<details><summary>Part '+(i+1)+'-এর স্ক্রিপ্ট</summary><div class="tr">'+tScript(p)+'</div></details>':'')+renderGroups(p.groups)+'</div>').join('')+'</div>';
+ navNums(Array.from({length:40},(_,i)=>String(i+1)),x=>{const el=$('qb'+x);if(el)el.scrollIntoView({block:'center',behavior:'smooth'})});
+ const fin=()=>{awake(false);finishLR('L',n,parts,K)};cur.submit=fin;
+ if(mode==='read'){startTimer(1800,fin);return}
+ const wait=async(sec,label)=>{$('ast').textContent=label;const sk=document.createElement('button');sk.className='btn ghost';sk.textContent='প্রস্তুত';sk.style.minHeight='38px';$('aud').appendChild(sk);let left=sec;await new Promise(r=>{let iv=null;const done=()=>{clearInterval(iv);r()};sk.onclick=done;iv=setInterval(()=>{left--;const c=$('acd');if(!c||!cur.submit){done();return}c.textContent=left>0?left+'s':'';if(left<=0)done()},1000);$('acd').textContent=left+'s'});sk.remove();const c=$('acd');if(c)c.textContent=''};
+ $('play').onclick=async()=>{
+  $('play').remove();const aud=$('aud');stopAudio();const my=audioTok;awake(true);
+  for(let i=0;i<4;i++){
+   if(my!==audioTok||!cur.submit)return;const a=i*10+1,b=a+9;
+   document.querySelectorAll('.part').forEach((el,k)=>el.classList.toggle('now',k===i));$('part'+(i+1)).scrollIntoView({block:'start',behavior:'smooth'});
+   aud.classList.add('playing');$('ast').textContent='Part '+(i+1)+' · নির্দেশনা';
+   let r=await say([{text:'Part '+(i+1)+'. First, you have some time to look at questions '+a+' to '+b+'.',voice:NAR}]);
+   if(r==='stopped'||my!==audioTok)return;if(r==='fail')return audioFail(fin);
+   aud.classList.remove('playing');await wait(30,'প্রশ্ন '+a+'–'+b+' পড়ে নিন');if(my!==audioTok||!cur.submit)return;
+   aud.classList.add('playing');await say([{text:'Now listen carefully and answer questions '+a+' to '+b+'.',voice:NAR}]);
+   $('ast').textContent='Part '+(i+1)+' বাজছে…';
+   r=await say(scriptLines(parts[i]));if(r==='stopped'||my!==audioTok)return;if(r==='fail')return audioFail(fin);
+   await say([{text:'That is the end of Part '+(i+1)+'.',voice:NAR}]);aud.classList.remove('playing');
+   if(i<3)await wait(10,'পরের পার্ট আসছে');
+  }
+  if(my!==audioTok||!cur.submit)return;
+  await say([{text:'That is the end of the listening test. You now have two minutes to check your answers.',voice:NAR}]);
+  document.querySelectorAll('.part').forEach(el=>el.classList.remove('now'));
+  $('ast').textContent='অডিও শেষ। উত্তর মিলিয়ে নিতে ২ মিনিট।';startTimer(120,fin,60);
+ };
+}
+function audioFail(fin){const a=$('aud');a.classList.remove('playing');$('ast').textContent='অডিও চলা বন্ধ হয়ে গেছে।';const d=document.createElement('div');d.innerHTML=openHelp();app.querySelector('.paper').insertBefore(d,app.querySelector('.part'));bindHelp();document.querySelectorAll('.part').forEach((el,i)=>{const dd=document.createElement('details');dd.innerHTML='<summary>Part '+(i+1)+'-এর স্ক্রিপ্ট</summary><div class="tr">'+tScript(curParts[i])+'</div>';el.insertBefore(dd,el.children[1])});startTimer(1800,fin)}
+function tScript(p){const ids=[...new Set(p.script.map(x=>x.sp))];const nm=id=>{const s=(p.speakers||[]).find(x=>x.id===id);return s&&s.name?s.name:'Speaker '+id};return p.script.map(x=>'<p>'+(ids.length>1?'<b>'+esc(nm(x.sp))+':</b> ':'')+esc(x.text)+'</p>').join('')}
+
+/* ---------- writing ---------- */
+function writeExam(t,n){
+ const T=t[0];resetShell();cur.mod='W';setMod('Writing · Test '+n);app.className='fixed';view='exam';
+ const dk='ielts-wd-'+n;const d=store.get(dk,{t1:'',t2:''});
+ app.innerHTML='<div class="tabs"><button class="on" data-t="l">প্রশ্ন</button><button data-t="r">উত্তর লিখুন</button></div><div class="split"><div class="pane l" id="pl"></div><div class="pane r" id="pr"><textarea id="wt" rows="18" spellcheck="false" aria-label="Your answer"></textarea><div class="wc" id="wc"></div></div></div>';
+ let task=1;const txt={1:d.t1||'',2:d.t2||''};const tabs=app.querySelector('.tabs');const mob=()=>matchMedia('(max-width:800px)').matches;
+ const show=x=>{tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===x));$('pl').classList.toggle('hide',mob()&&x!=='l');$('pr').classList.toggle('hide',mob()&&x!=='r')};
+ tabs.onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
+ const wcUpd=()=>{const c=wcount($('wt').value),min=task===1?150:250;$('wc').className='wc'+(c<min?' low':'');$('wc').innerHTML='<span>Task '+task+' · কমপক্ষে '+min+' শব্দ</span><span>শব্দ: <b>'+c+'</b></span>'};
+ const load=x=>{txt[task]=$('wt').value;task=x;$('pl').innerHTML=taskHTML(T,x);if(x===1)drawChart(T.task1.chart);$('wt').value=txt[x];wcUpd();for(const b of $('nums').children)b.classList.toggle('cur',b.dataset.n==='Task '+x);if(mob())show('l')};
+ $('wt').addEventListener('input',()=>{txt[task]=$('wt').value;wcUpd();store.set(dk,{t1:txt[1],t2:txt[2]})});
+ navNums(['Task 1','Task 2'],x=>load(x==='Task 1'?1:2));
+ $('wt').value=txt[1];load(1);
+ const fin=()=>{txt[task]=$('wt').value;finishW(T,n,txt[1],txt[2])};cur.submit=fin;startTimer(3600,fin,600);
+}
+function taskHTML(T,x){const P=x===1?T.task1.prompt:T.task2.prompt;return '<h3>Writing Task '+x+'</h3><p class="note">'+(x===1?'প্রস্তাবিত সময় ২০ মিনিট · কমপক্ষে ১৫০ শব্দ':'প্রস্তাবিত সময় ৪০ মিনিট · কমপক্ষে ২৫০ শব্দ')+'</p>'+String(P).split(/\n+/).map(p=>'<p style="font-size:16px">'+esc(p)+'</p>').join('')+(x===1?'<p style="text-align:center;font-weight:600;font-size:15px">'+esc(T.task1.chart.title)+'</p>'+chartBlock(T.task1.chart)+'<p style="font-size:16px">Write at least 150 words.</p>':'<p style="font-size:16px">Write at least 250 words.</p>')}
+const CK1=['শুরুতে প্রশ্নটা নিজের ভাষায় লিখেছেন (paraphrase), হুবহু কপি করেননি।','একটা স্পষ্ট overview আছে: সবচেয়ে বড় প্রবণতা বা তুলনা দুই লাইনে।','মূল সংখ্যা আর তুলনা দিয়েছেন, সব সংখ্যা লেখেননি।','নিজের মতামত দেননি (Task 1-এ মতামত দেওয়া নিষেধ)।','১৫০ শব্দের বেশি, আর সংখ্যা চার্টের সাথে মেলে।'];
+const CK2=['প্রশ্নের প্রতিটা অংশের উত্তর দিয়েছেন (যেমন both views + your opinion)।','ভূমিকাতেই আপনার অবস্থান স্পষ্ট।','প্রতিটা body paragraph-এ একটা মূল ধারণা, তার ব্যাখ্যা আর উদাহরণ আছে।','However, In addition, As a result এর মতো linking words সঠিকভাবে ব্যবহার করেছেন, বেশি নয়।','উপসংহারে মতামত আবার বলেছেন, নতুন যুক্তি আনেননি।','২৫০ শব্দের বেশি লিখেছেন।'];
+function checklist(items,key){const saved=store.get(key,{});return '<div class="optlist">'+items.map((t,i)=>'<label class="opt"><input type="checkbox" data-ck="'+key+'" data-i="'+i+'"'+(saved[i]?' checked':'')+'><span class="bn">'+t+'</span></label>').join('')+'</div>'}
+function bindChecks(){app.querySelectorAll('[data-ck]').forEach(c=>c.onchange=()=>{const k=c.dataset.ck;const s=store.get(k,{});s[c.dataset.i]=c.checked;store.set(k,s)})}
+function finishW(T,n,t1,t2){
+ stopTimer();cur={mod:'W'};app.className='';setMod('Writing · Test '+n);$('exit').hidden=true;$('nav').hidden=true;view='result';if(cro)cro.disconnect();
+ const n1=wcount(t1),n2=wcount(t2);addHist('W',n,null,'Task 1: '+n1+' শব্দ, Task 2: '+n2+' শব্দ');
+ const para=s=>String(s||'').split(/\n+/).map(p=>'<p>'+esc(p)+'</p>').join('');
+ app.innerHTML='<div class="res"><h2>Writing জমা হয়েছে</h2><p class="lead">Task 1: '+n1+' শব্দ'+(n1<150?' (১৫০-এর কম, ব্যান্ড কাটা যাবে)':'')+' · Task 2: '+n2+' শব্দ'+(n2<250?' (২৫০-এর কম, ব্যান্ড কাটা যাবে)':'')+'</p>'+
+ '<h3 class="bn">Task 1: নিজে যাচাই করুন</h3>'+checklist(CK1,'ck1-'+n)+'<details open><summary>Task 1-এর নমুনা উত্তর (Band 8)</summary><div class="tr">'+para(T.task1.model)+'</div></details>'+
+ '<h3 class="bn" style="margin-top:24px">Task 2: নিজে যাচাই করুন</h3>'+checklist(CK2,'ck2-'+n)+'<details open><summary>Task 2-এর নমুনা উত্তর (Band 8)</summary><div class="tr">'+para(T.task2.model)+'</div></details>'+
+ (T.vocab&&T.vocab.length?'<h3 class="bn" style="margin-top:24px">দরকারি শব্দ ও বাক্যাংশ</h3><div class="optlist">'+T.vocab.map(v=>'<div>'+esc(v)+'</div>').join('')+'</div>':'')+
+ '<details><summary>আপনার লেখা</summary><div class="tr"><p><b>Task 1</b></p><p style="white-space:pre-wrap">'+esc(t1)+'</p><p><b>Task 2</b></p><p style="white-space:pre-wrap">'+esc(t2)+'</p></div></details>'+
+ '<p class="note" style="margin-top:14px">আপনার লেখা থেকে ব্যান্ড জানতে চাইলে কপি করে কোনো শিক্ষক বা Claude-কে দেখাতে পারেন।</p><div class="actions"><button class="btn ghost" id="cp">লেখা কপি করুন</button><button class="btn ghost" id="nw">নতুন করে লিখুন</button><button class="btn ghost" id="all">সব টেস্ট</button></div></div>';
+ bindChecks();$('all').onclick=()=>modPage('W');$('nw').onclick=()=>{store.set('ielts-wd-'+n,{t1:'',t2:''});intro('W',n)};
+ $('cp').onclick=()=>{const t='Task 1:\n'+t1+'\n\nTask 2:\n'+t2;const ok=()=>$('cp').textContent='কপি হয়েছে';try{navigator.clipboard.writeText(t).then(ok).catch(()=>fallbackCopy(t,ok))}catch(e){fallbackCopy(t,ok)}};app.scrollTop=0;
+}
+function fallbackCopy(t,ok){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){}a.remove()}
+
+/* ---------- speaking ---------- */
+function speakExam(t,n){
+ const T=t[0];resetShell();cur.mod='S';setMod('Speaking · Test '+n);view='exam';
+ const SP=[];T.part1.forEach((tp,k)=>(tp.qs||[]).forEach((q,j)=>SP.push({p:1,q:String(q),intro:j===0?(k===0?"Good morning. My name is Emma and I'll be your examiner today. In this first part, I'd like to ask you some questions about yourself. Let's talk about "+tp.topic+'.':"Now let's talk about "+tp.topic+'.'):''})));
+ SP.push({p:2,q:String(T.part2.cue),pts:(T.part2.points||[]).map(String),end:String(T.part2.end||''),intro:"Now, I'm going to give you a topic, and I'd like you to talk about it for one to two minutes. Before you talk, you'll have one minute to think about what you're going to say. You can make some notes if you wish."});
+ if(T.part2.followup)SP.push({p:2,q:String(T.part2.followup),intro:''});
+ T.part3.forEach((q,j)=>SP.push({p:3,q:String(q),intro:j===0?"We've been talking about "+String(T.part2.cue).replace(/^Describe\s*/i,'').replace(/\.$/,'')+". I'd like to discuss with you one or two more general questions related to this.":''}));
+ const A=SP.map(()=>''),N={notes:''};let i=0;
+ navNums(SP.map((_,k)=>String(k+1)),()=>{});$('submit').hidden=true;awake(true);
+ const step=()=>{
+  stopTimer();stopAudio();const s=SP[i];
+  [...$('nums').children].forEach((b,k)=>{b.classList.toggle('cur',k===i);b.classList.toggle('done',A[k].trim()!=='')});
+  const cue=s.p===2&&s.pts;
+  let html='<div class="sp"><p class="note">Part '+s.p+' · প্রশ্ন '+(i+1)+'/'+SP.length+'</p><div class="exam"><div class="av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></div><div><div class="pl">পরীক্ষক</div><div class="qt">'+esc(cue?'Here is your topic.':s.q)+'</div></div></div>';
+  if(cue)html+='<div class="cue"><b>'+esc(s.q)+'</b><p style="margin:6px 0 0">You should say:</p><ul>'+s.pts.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p style="margin:0">'+esc(s.end)+'</p></div><div id="ph" class="phase">প্রস্তুতির সময়: ১ মিনিট। নোট লিখুন।</div><textarea id="notes" rows="3" style="margin-top:10px" placeholder="নোট (ঐচ্ছিক)"></textarea>';
+  html+='<div class="tools"><button class="btn ghost" id="rep">প্রশ্ন আবার শুনুন</button></div><textarea id="ans" rows="'+(cue?6:3)+'" placeholder="জোরে উত্তর বলুন। চাইলে মূল কথা এখানে লিখে রাখুন (English)"></textarea><div class="wc"><span>কিবোর্ডের মাইক দিয়েও লিখতে পারেন</span><span>শব্দ: <b id="wn">0</b></span></div><div class="actions"><button class="btn" id="nx">'+(i<SP.length-1?'পরের প্রশ্ন':'পরীক্ষা শেষ করুন')+'</button></div></div>';
+  app.innerHTML=html;app.scrollTop=0;
+  const ta=$('ans');ta.value=A[i];$('wn').textContent=wcount(ta.value);
+  ta.addEventListener('input',()=>{A[i]=ta.value;$('wn').textContent=wcount(ta.value);$('nums').children[i].classList.toggle('done',ta.value.trim()!=='')});
+  if($('notes')){$('notes').value=N.notes;$('notes').oninput=e=>N.notes=e.target.value}
+  const qline=cue?s.q+'. You should say: '+s.pts.join('; ')+'; '+s.end:s.q;
+  const lines=[];if(s.intro)lines.push({text:s.intro,voice:'airy'});lines.push({text:qline,voice:'airy'});
+  $('rep').onclick=()=>{stopAudio();say([{text:qline,voice:'airy'}])};
+  $('nx').onclick=()=>{A[i]=ta.value;stopAudio();if(i<SP.length-1){i++;step()}else finishS(T,SP,A,n)};
+  const me=i;
+  if(cue){const talk=()=>{if(i!==me)return;$('ph').textContent='এখন বলুন: ১ থেকে ২ মিনিট';say([{text:'All right? Remember, you have one to two minutes for this, so don\'t worry if I stop you. Please start speaking now.',voice:'airy'}]);startTimer(120,()=>{if(i!==me)return;$('ph').textContent='সময় শেষ। পরের প্রশ্নে যান।';say([{text:'Thank you.',voice:'airy'}])},30)};
+   say(lines).then(()=>{if(i===me)startTimer(60,talk,15)})}
+  else say(lines);
+ };
+ step();
+}
+const CKS=['প্রতিটা Part 1 উত্তরে ২–৪টা বাক্য বলেছি, শুধু Yes/No নয়।','Part 2-এ পুরো ২ মিনিট থামা ছাড়া বলেছি এবং cue card-এর সব পয়েন্ট ধরেছি।','Part 3-এ কারণ আর উদাহরণ দিয়ে উত্তর বড় করেছি।','একই শব্দ বারবার না বলে প্রতিশব্দ ব্যবহার করেছি।','অতীত, বর্তমান, ভবিষ্যৎ, সব কালেই ঠিক ক্রিয়া ব্যবহার করেছি।'];
+function finishS(T,SP,A,n){
+ stopTimer();stopAudio();awake(false);$('submit').hidden=false;cur={mod:'S'};setMod('Speaking · Test '+n);$('exit').hidden=true;$('nav').hidden=true;view='result';
+ addHist('S',n,null,'অনুশীলন সম্পন্ন');
+ const para=s=>String(s||'').split(/\n+/).map(p=>'<p>'+esc(p)+'</p>').join('');
+ app.innerHTML='<div class="res"><h2>Speaking শেষ</h2><p class="lead">এবার নিজের উত্তর যাচাই করুন আর নমুনা উত্তরের সাথে মিলিয়ে দেখুন।</p><h3 class="bn">নিজে যাচাই করুন</h3>'+checklist(CKS,'cks-'+n)+
+ '<details open><summary>Part 2-এর নমুনা উত্তর (Band 8)</summary><div class="tr">'+para(T.part2.model)+'</div></details>'+
+ (T.part3model&&T.part3model.length?'<details><summary>Part 3-এর নমুনা উত্তর</summary><div class="tr">'+T.part3model.map((x,k)=>'<p><b>'+esc(T.part3[k]||'')+'</b></p><p>'+esc(x)+'</p>').join('')+'</div></details>':'')+
+ (T.vocab&&T.vocab.length?'<h3 class="bn" style="margin-top:22px">এই টপিকের দরকারি শব্দ</h3><div class="optlist">'+T.vocab.map(v=>'<div>'+esc(v)+'</div>').join('')+'</div>':'')+
+ '<details><summary>আপনার নোট</summary><div class="tr" style="white-space:pre-wrap">'+esc(SP.map((s,k)=>s.q+'\n→ '+(A[k].trim()||'—')).join('\n\n'))+'</div></details><div class="actions"><button class="btn" id="ag">আবার দিন</button><button class="btn ghost" id="all">সব টেস্ট</button></div></div>';
+ bindChecks();$('all').onclick=()=>modPage('S');$('ag').onclick=()=>intro('S',n);app.scrollTop=0;
+}
+home();
+
+}
+</script>
+</body>
+</html>
