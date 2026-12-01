@@ -15,3 +15,14 @@ print('built with',len(tests),'test files')
 
 import datetime
 p='app/src/main/assets/index.html';h=open(p).read().replace('__BUILD__',datetime.date.today().strftime('%d-%m-%Y'));open(p,'w').write(h)
+
+# ---- offline support (service worker) ----
+import hashlib,glob
+T='app/src/main/assets/tests'
+tv=['tests/%s?v=%s'%(t,hashlib.md5(open(os.path.join(T,t),'rb').read()).hexdigest()[:8]) for t in tests]
+core=hashlib.md5((open(p,'rb').read().decode('utf8','ignore')+''.join(tv)).encode()).hexdigest()[:10]
+ah=hashlib.md5(''.join('%s:%d'%(os.path.basename(f),os.path.getsize(f)) for f in sorted(glob.glob('audio/**/*.mp3',recursive=True))).encode()).hexdigest()[:8]
+sw=open('src/sw.js').read().replace('__CORE__','core-'+core).replace('__AUD__','audio-'+ah).replace('__PRE__',json.dumps(['./','index.html','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png']+tv))
+open('app/src/main/assets/sw.js','w').write(sw)
+h=open(p).read().replace('__AUDCACHE__','audio-'+ah);open(p,'w').write(h)
+print('sw',core,'audio cache','audio-'+ah)
