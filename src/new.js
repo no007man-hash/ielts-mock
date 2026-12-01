@@ -122,6 +122,7 @@ function about(){
  '<div class="rules"><b>কপিরাইট</b><p>© 2026 Md. Al Noman। সর্বস্বত্ব সংরক্ষিত। এই অ্যাপের প্রশ্ন, প্যাসেজ, অডিও ও অন্যান্য কনটেন্ট অনুমতি ছাড়া কপি করে বিক্রি বা অন্য কোথাও প্রকাশ করা যাবে না। ব্যক্তিগত প্র্যাকটিসের জন্য বিনামূল্যে ব্যবহার ও শেয়ার করা যাবে।</p></div>'+
  '<div class="rules"><b>দাবিত্যাগ (Disclaimer)</b><p>এটি একটি স্বাধীন প্র্যাকটিস অ্যাপ। IELTS, British Council, IDP বা Cambridge University Press &amp; Assessment-এর সাথে এর কোনো সম্পর্ক নেই এবং এটি তাদের দ্বারা অনুমোদিত নয়। IELTS নামটি এই প্রতিষ্ঠানগুলোর নিবন্ধিত ট্রেডমার্ক। সব প্রশ্ন নতুন করে লেখা; আসল পরীক্ষা বা Cambridge বইয়ের প্রশ্ন নয়। ব্যান্ড স্কোর আনুমানিক।</p></div>'+
  '<div class="rules"><b>কৃতজ্ঞতা</b><p>Listening-এর ভয়েস তৈরি হয়েছে Kokoro TTS দিয়ে (Apache 2.0 লাইসেন্স)।</p></div>'+
+ '<div class="rules"><b>গোপনীয়তা</b><p>অ্যাপের উন্নতির জন্য শুধু ব্যবহারের মোট সংখ্যা গোনা হয় (যেমন কতবার অ্যাপ খোলা বা কোন টেস্ট দেওয়া হয়েছে)। কোনো ব্যক্তিগত তথ্য, নাম, ফোন নম্বর বা আপনার উত্তর সংগ্রহ করা হয় না।</p></div>'+
  '<p style="text-align:center;margin-top:22px"><button class="btn" id="aback">← হোমে ফিরুন</button></p></div>';
  $('aback').onclick=home;
 }
@@ -162,7 +163,9 @@ function modPage(m){
  else if(m==='L'&&NATIVE&&typeof NATIVE.audioDownload==='function')nativeOfflineBox();
 }
 const RULES={L:['আসল পরীক্ষার মতো ৪টি পার্ট, প্রতিটায় ১০টি প্রশ্ন। প্রতিটা পার্টের আগে প্রশ্ন পড়ার সময় পাবেন।','অডিও একবারই বাজবে। শুনতে শুনতে উত্তর লিখুন। হেডফোন ব্যবহার করুন।','বানান ভুল হলে উত্তর ভুল ধরা হবে। শব্দসীমা (ONE WORD / A NUMBER) মানুন।','শেষে উত্তর মেলাতে ২ মিনিট পাবেন, তারপর নিজে থেকে জমা হবে।'],R:['৩টি প্যাসেজ, ৪০টি প্রশ্ন, ৬০ মিনিট, ঠিক আসল পরীক্ষার মতো।','উপরের Passage 1, 2, 3 বাটন বা নিচের নম্বর দিয়ে যেকোনো জায়গায় যান।','"প্যাসেজ" আর "প্রশ্ন" ট্যাব দিয়ে বদলান।','সময় শেষ হলে নিজে থেকে জমা হবে।'],W:['Task 1-এ ২০ মিনিট (কমপক্ষে ১৫০ শব্দ), Task 2-এ ৪০ মিনিট (কমপক্ষে ২৫০ শব্দ)।','নিচে Task 1 / Task 2 বাটন দিয়ে বদলান। লেখা নিজে থেকে সেভ হয়।','জমা দিলে Band 8 মানের নমুনা উত্তর আর নিজে যাচাই করার চেকলিস্ট পাবেন।'],S:['পরীক্ষক প্রশ্ন বলবেন। প্রশ্ন শেষ হলে অ্যাপ নিজে থেকে শুনতে শুরু করবে, আপনি ইংরেজিতে উত্তর বলবেন।','আপনার কথা লেখা হয়ে যাবে। বলা শেষ হলে "পরের প্রশ্ন" চাপুন। প্রথমবার মাইক্রোফোনের অনুমতি চাইলে Allow দিন।','Part 2-এ ১ মিনিট প্রস্তুতি, তারপর ২ মিনিট বলা।','শেষে আপনার উত্তরের বিশ্লেষণ, নমুনা উত্তর আর দরকারি শব্দ পাবেন। কথা চেনার জন্য ইন্টারনেট চালু রাখুন।']};
+function track(path,title){try{if(navigator.onLine===false)return;const i=new Image();i.src='https://alnoman-ielts.goatcounter.com/count?p='+encodeURIComponent((NATIVE?'/android':'/web')+path)+'&t='+encodeURIComponent(title||path)+'&rnd='+Math.random().toString(36).slice(2)}catch(e){}}
 function intro(m,n){
+ track('/'+m+'/'+n,({L:'Listening',R:'Reading',W:'Writing',S:'Speaking'}[m]||m)+' Test '+n);
  resetShell();cur.mod=m;setMod(MODN[m]+' · Test '+n);view='intro';
  app.innerHTML='<div class="wrap intro"><div class="crumb"><button class="btn ghost" id="bk">← সব টেস্ট</button></div><h1>'+MODN[m]+' · Test '+n+'</h1><div class="meta"><span>'+INFO[m]+'</span></div><h3 class="bn">নির্দেশনা</h3><ol>'+RULES[m].map(x=>'<li>'+x+'</li>').join('')+'</ol><div id="chk"></div><div class="actions" id="acts"><button class="btn" id="go">টেস্ট শুরু করুন</button></div></div>';
  $('bk').onclick=()=>modPage(m);$('go').onclick=()=>{cur.lmode=cur.lmode||'audio';const lm=cur.lmode;start(m,n);cur.lmode=lm};
@@ -332,3 +335,4 @@ function finishS(T,SP,A,n,D){
  $('cp').onclick=()=>{const t=SP.map((s,k)=>'Q: '+s.q+'\nA: '+(A[k].trim()||'-')).join('\n\n');const ok=()=>$('cp').textContent='কপি হয়েছে';try{navigator.clipboard.writeText(t).then(ok).catch(()=>fallbackCopy(t,ok))}catch(e){fallbackCopy(t,ok)}};app.scrollTop=0;
 }
 home();
+track('/open','App open');
