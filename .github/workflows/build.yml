@@ -2,6 +2,7 @@ name: Build APK
 on:
   push:
     branches: [main]
+    paths-ignore: ['notice.json', 'NOTES.md']
   workflow_dispatch:
 permissions:
   contents: write

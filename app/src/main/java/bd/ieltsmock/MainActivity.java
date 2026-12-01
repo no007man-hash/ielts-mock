@@ -136,6 +136,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private static final String AUDIO_BASE = "https://no007man-hash.github.io/ielts-mock/audio/";
     private volatile boolean dlRunning = false;
+    private static final String NOTICE_URL = "https://raw.githubusercontent.com/no007man-hash/ielts-mock/main/notice.json";
 
     private File audioFile(String rel) {
         if (rel == null || rel.contains("..") || !rel.matches("[A-Za-z0-9_/.-]+\\.mp3")) return null;
@@ -154,6 +155,18 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         @JavascriptInterface public void openUrl(final String url) {
             if (url == null || !url.startsWith("https://")) return;
             runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))); } catch (Exception ignored) { } });
+        }
+        @JavascriptInterface public void fetchNotice() {
+            new Thread(() -> {
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(NOTICE_URL + "?t=" + System.currentTimeMillis()).openConnection();
+                    c.setConnectTimeout(10000); c.setReadTimeout(15000); c.setUseCaches(false);
+                    if (c.getResponseCode() != 200) { c.disconnect(); return; }
+                    InputStream in = c.getInputStream(); java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                    byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0 && bo.size() < 20000) bo.write(b, 0, n); in.close(); c.disconnect();
+                    js("window.__notice&&window.__notice(" + JSONObject.quote(bo.toString("UTF-8")) + ")");
+                } catch (Exception ignored) { }
+            }).start();
         }
         @JavascriptInterface public void checkUpdate() {
             new Thread(() -> {

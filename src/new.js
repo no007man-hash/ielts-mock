@@ -103,6 +103,18 @@ function updBanner(){if(!NATIVE||typeof NATIVE.checkUpdate!=='function')return;c
  if(u.code>cur&&view==='home'&&!$('updbar')){const d=document.createElement('div');d.id='updbar';d.className='updbar';d.innerHTML='<div><b>নতুন ভার্সন এসেছে ('+esc(u.tag||'')+')</b><span>আগের রেজাল্ট মুছবে না।</span>'+((u.notes||'').trim()?'<b class="updnew">কী কী নতুন</b><ul>'+u.notes.split(/\r?\n/).map(l=>l.replace(/^[-*•]\s*/,'').trim()).filter(Boolean).slice(0,8).map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>':'')+'</div><button class="btn" id="upddl">ডাউনলোড</button>';const w=app.querySelector('.wrap');if(w)w.insertBefore(d,w.firstChild);$('upddl').onclick=()=>NATIVE.openUrl(APK_URL)}
  if(!u.t||Date.now()-u.t>6*3600e3){store.set('ielts-upd',Object.assign({},u,{t:Date.now()}));try{NATIVE.checkUpdate()}catch(e){}}}
 window.__update=(code,tag,notes)=>{store.set('ielts-upd',{code,tag,notes:notes||'',t:Date.now()});const b=$('updbar');if(b)b.remove();if(view==='home')updBanner()};
+const NOTICE_URL='https://raw.githubusercontent.com/no007man-hash/ielts-mock/main/notice.json';
+function showNotice(){const old=$('notice');if(old)old.remove();if(view!=='home')return;const n=store.get('ielts-notice',null);
+ if(!n||!n.id||!(n.text||n.title))return;if(store.get('ielts-notice-hide','')===n.id)return;if(n.until&&new Date(n.until+'T23:59:59')<new Date())return;
+ const d=document.createElement('div');d.id='notice';d.className='notice';
+ d.innerHTML='<button class="nx" id="ntx" aria-label="বন্ধ করুন">✕</button>'+(n.title?'<b>'+esc(n.title)+'</b>':'')+(n.text?'<p>'+esc(n.text).replace(/\n/g,'<br>')+'</p>':'')+(n.link&&/^https:\/\//.test(n.link)?'<button class="btn ghost" id="ntl">'+esc(n.linkText||'বিস্তারিত')+'</button>':'');
+ const w=app.querySelector('.wrap');if(!w)return;const u=$('updbar');w.insertBefore(d,u?u.nextSibling:w.firstChild);
+ $('ntx').onclick=()=>{store.set('ielts-notice-hide',n.id);d.remove()};
+ const l=$('ntl');if(l)l.onclick=()=>{if(NATIVE&&NATIVE.openUrl)NATIVE.openUrl(n.link);else window.open(n.link,'_blank')}}
+window.__notice=txt=>{try{const n=JSON.parse(txt);store.set('ielts-notice',n&&n.id?n:null)}catch(e){return}showNotice()};
+function noticeBox(){showNotice();const last=store.get('ielts-notice-t',0);if(Date.now()-last<20*60e3)return;store.set('ielts-notice-t',Date.now());
+ if(NATIVE&&typeof NATIVE.fetchNotice==='function'){try{NATIVE.fetchNotice()}catch(e){}}
+ else if(WEB)fetch(NOTICE_URL+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{if(t)window.__notice(t)}).catch(()=>{})}
 function about(){
  resetShell();setMod('');view='about';window.scrollTo(0,0);
  app.innerHTML='<div class="wrap home about"><h1 class="bn">অ্যাপ সম্পর্কে</h1>'+
@@ -120,7 +132,7 @@ function home(){
  'LRWS'.split('').map(k=>'<button class="card" data-m="'+k+'"><div class="ic">'+svgI(k)+'</div><h3>'+MODN[k]+'</h3><span>'+INFO[k]+'</span><b class="go">'+cnt(k)+'টি টেস্ট →</b></button>').join('')+
  '</div><h2 class="bn">আপনার আগের ফলাফল</h2><div class="hist">'+(h.length?h.slice(0,15).map(x=>'<div class="row"><div><b>'+esc(MODN[x.m]||x.m)+' · Test '+esc(x.n)+'</b> <span class="note">'+esc(x.detail||'')+'</span></div><div class="d note">'+esc(new Date(x.d).toLocaleString('bn-BD',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'</div><div class="band">'+esc(x.band==null?'–':fx(x.band))+'</div></div>').join(''):'<div class="empty">এখনো কোনো টেস্ট দেননি। প্রথম টেস্টের পর ব্যান্ড এখানে জমা থাকবে।</div>')+
  '</div><div class="rules"><b>মনে রাখুন</b><ul><li>প্রশ্নগুলো Cambridge-এর ফরম্যাট আর কঠিনতা মেনে লেখা নতুন টেস্ট, বইয়ের প্রশ্ন নয়।</li><li>Listening ও Reading-এর ব্যান্ড ৪০ প্রশ্নের প্রচলিত রূপান্তর তালিকা থেকে আনুমানিক।</li><li>Writing ও Speaking-এ নমুনা উত্তর আর নিজে যাচাই করার চেকলিস্ট পাবেন।</li></ul></div><footer class="credit">© 2026 Md. Al Noman · সর্বস্বত্ব সংরক্ষিত<br><button class="linkbtn" id="about">অ্যাপ সম্পর্কে</button></footer></div>';
- $('about').onclick=about;updBanner();
+ $('about').onclick=about;updBanner();noticeBox();
  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>modPage(b.dataset.m));
 }
 const WEB=/^https?:/.test(location.protocol),AUDC='__AUDCACHE__';
