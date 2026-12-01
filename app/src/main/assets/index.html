@@ -450,6 +450,13 @@ function home(){
 const WEB=/^https?:/.test(location.protocol),AUDC='audio-1bd81c25';
 if(WEB&&('serviceWorker' in navigator)){navigator.serviceWorker.register('sw.js').catch(()=>{});try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
 function audioList(){const L=[];['check','final'].concat([1,2,3,4].flatMap(i=>['intro'+i,'now'+i,'end'+i])).forEach(k=>L.push('nar/'+k));for(let n=1;n<=30;n++)if(available('L',n))for(let i=1;i<=4;i++)L.push('L'+n+'p'+i);return L.map(x=>AUDIO_BASE+x+'.mp3')}
+function nativeOfflineBox(){const box=document.createElement('div');box.className='rules';box.id='offbox';box.innerHTML='<b>অফলাইনে Listening-এর ভয়েস</b><p id="offst"></p><button class="btn ghost" id="offdl">সব অডিও ডাউনলোড করুন</button>';app.querySelector('.wrap').appendChild(box);
+ const rel=audioList().map(u=>u.slice(AUDIO_BASE.length)),J=JSON.stringify(rel);
+ const show=k=>{if(!$('offst'))return;$('offst').textContent=k>=rel.length?'✓ সব Listening অডিও এই ফোনে আছে। ইন্টারনেট ছাড়াও মানুষের মতো ভয়েসে Listening চলবে।':'ইন্টারনেট না থাকলে Listening ফোনের নিজস্ব ভয়েসে বাজে। মানুষের মতো ভয়েস অফলাইনে পেতে একবার ডাউনলোড করে রাখুন (প্রায় ১০০ MB, Wi-Fi-তে করুন)। ডাউনলোড হয়েছে: '+k+'/'+rel.length;$('offdl').hidden=k>=rel.length};
+ show(NATIVE.audioCount(J));
+ window.__dlProg=(d,t,f,end)=>{if(!$('offst'))return;if(!end){$('offst').textContent='ডাউনলোড হচ্ছে… '+d+'/'+t;return}$('offdl').disabled=false;show(NATIVE.audioCount(J));if(f&&$('offst'))$('offst').textContent+=' ('+f+'টি হয়নি, ইন্টারনেট চেক করে আবার চাপুন)'};
+ $('offdl').onclick=()=>{$('offdl').disabled=true;$('offst').textContent='ডাউনলোড শুরু হচ্ছে…';NATIVE.audioDownload(J)};
+}
 async function offlineBox(){const box=document.createElement('div');box.className='rules';box.id='offbox';box.innerHTML='<b>অফলাইনে ব্যবহার</b><p id="offst">অডিও খোঁজা হচ্ছে…</p><button class="btn ghost" id="offdl">সব অডিও ডাউনলোড করুন</button>';app.querySelector('.wrap').appendChild(box);
  const L=audioList();let c;try{c=await caches.open(AUDC)}catch(e){box.remove();return}
  const has=async()=>{let k=0;for(const u of L)if(await c.match(new URL(u,location.href).href))k++;return k};
@@ -464,6 +471,7 @@ function modPage(m){
  app.innerHTML='<div class="wrap"><div class="crumb"><button class="btn ghost" id="bk">← সব মডিউল</button></div><h1>IELTS '+MODN[m]+'</h1><p class="lead">'+INFO[m]+'। একটা টেস্ট বেছে নিন।</p><div class="tiles">'+Array.from({length:30},(_,i)=>{const n=i+1,k=m+'-'+n,r=available(m,n);return '<button class="tile'+(r?' ready':'')+'" data-n="'+n+'"'+(r?'':' disabled style="opacity:.45;cursor:default"')+'><b>Test '+n+'</b>'+(best[k]!=null?'<span class="bd">'+fx(best[k])+'</span>':'')+'<span>'+(r?(best[k]!=null?'দেওয়া হয়েছে':'শুরু করুন'):'শীঘ্রই আসছে')+'</span></button>'}).join('')+'</div></div>';
  $('bk').onclick=home;app.querySelectorAll('.tile:not([disabled])').forEach(b=>b.onclick=()=>intro(m,+b.dataset.n));
  if(m==='L'&&WEB&&('caches' in window))offlineBox();
+ else if(m==='L'&&NATIVE&&typeof NATIVE.audioDownload==='function')nativeOfflineBox();
 }
 const RULES={L:['আসল পরীক্ষার মতো ৪টি পার্ট, প্রতিটায় ১০টি প্রশ্ন। প্রতিটা পার্টের আগে প্রশ্ন পড়ার সময় পাবেন।','অডিও একবারই বাজবে। শুনতে শুনতে উত্তর লিখুন। হেডফোন ব্যবহার করুন।','বানান ভুল হলে উত্তর ভুল ধরা হবে। শব্দসীমা (ONE WORD / A NUMBER) মানুন।','শেষে উত্তর মেলাতে ২ মিনিট পাবেন, তারপর নিজে থেকে জমা হবে।'],R:['৩টি প্যাসেজ, ৪০টি প্রশ্ন, ৬০ মিনিট, ঠিক আসল পরীক্ষার মতো।','উপরের Passage 1, 2, 3 বাটন বা নিচের নম্বর দিয়ে যেকোনো জায়গায় যান।','"প্যাসেজ" আর "প্রশ্ন" ট্যাব দিয়ে বদলান।','সময় শেষ হলে নিজে থেকে জমা হবে।'],W:['Task 1-এ ২০ মিনিট (কমপক্ষে ১৫০ শব্দ), Task 2-এ ৪০ মিনিট (কমপক্ষে ২৫০ শব্দ)।','নিচে Task 1 / Task 2 বাটন দিয়ে বদলান। লেখা নিজে থেকে সেভ হয়।','জমা দিলে Band 8 মানের নমুনা উত্তর আর নিজে যাচাই করার চেকলিস্ট পাবেন।'],S:['পরীক্ষক প্রশ্ন বলবেন। প্রশ্ন শেষ হলে অ্যাপ নিজে থেকে শুনতে শুরু করবে, আপনি ইংরেজিতে উত্তর বলবেন।','আপনার কথা লেখা হয়ে যাবে। বলা শেষ হলে "পরের প্রশ্ন" চাপুন। প্রথমবার মাইক্রোফোনের অনুমতি চাইলে Allow দিন।','Part 2-এ ১ মিনিট প্রস্তুতি, তারপর ২ মিনিট বলা।','শেষে আপনার উত্তরের বিশ্লেষণ, নমুনা উত্তর আর দরকারি শব্দ পাবেন। কথা চেনার জন্য ইন্টারনেট চালু রাখুন।']};
 function intro(m,n){

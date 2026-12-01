@@ -19,6 +19,18 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import org.json.JSONArray;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.RandomAccessFile;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.HashMap;
+import java.util.Map;
 
 import java.util.List;
 import java.util.Locale;
@@ -45,7 +57,37 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
         s.setTextZoom(100);
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                String u = req.getUrl().toString();
+                if (!u.startsWith(AUDIO_BASE)) return null;
+                File f = audioFile(u.substring(AUDIO_BASE.length()).split("\\?")[0]);
+                if (f == null || !f.isFile()) return null;
+                try {
+                    long len = f.length(), start = 0, end = len - 1;
+                    String range = req.getRequestHeaders() == null ? null : req.getRequestHeaders().get("Range");
+                    if (range == null && req.getRequestHeaders() != null) range = req.getRequestHeaders().get("range");
+                    Map<String, String> h = new HashMap<>();
+                    h.put("Accept-Ranges", "bytes");
+                    h.put("Access-Control-Allow-Origin", "*");
+                    if (range != null && range.startsWith("bytes=")) {
+                        String[] r = range.substring(6).split("-", -1);
+                        if (!r[0].isEmpty()) start = Long.parseLong(r[0].trim());
+                        if (r.length > 1 && !r[1].isEmpty()) end = Math.min(Long.parseLong(r[1].trim()), len - 1);
+                        if (start > end) start = 0;
+                        RandomAccessFile raf = new RandomAccessFile(f, "r");
+                        byte[] buf = new byte[(int) (end - start + 1)];
+                        raf.seek(start); raf.readFully(buf); raf.close();
+                        h.put("Content-Range", "bytes " + start + "-" + end + "/" + len);
+                        h.put("Content-Length", String.valueOf(buf.length));
+                        return new WebResourceResponse("audio/mpeg", null, 206, "Partial Content", h, new java.io.ByteArrayInputStream(buf));
+                    }
+                    h.put("Content-Length", String.valueOf(len));
+                    return new WebResourceResponse("audio/mpeg", null, 200, "OK", h, new FileInputStream(f));
+                } catch (Exception e) { return null; }
+            }
+        });
         web.addJavascriptInterface(new Bridge(), "AndroidTTS");
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
@@ -92,7 +134,54 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         runOnUiThread(() -> web.evaluateJavascript("window.__ttsDone&&window.__ttsDone('" + id.replace("'", "") + "'," + ok + ")", null));
     }
 
+    private static final String AUDIO_BASE = "https://no007man-hash.github.io/ielts-mock/audio/";
+    private volatile boolean dlRunning = false;
+
+    private File audioFile(String rel) {
+        if (rel == null || rel.contains("..") || !rel.matches("[A-Za-z0-9_/.-]+\\.mp3")) return null;
+        return new File(new File(getFilesDir(), "audio"), rel);
+    }
+
+    private void js(final String code) { runOnUiThread(() -> web.evaluateJavascript(code, null)); }
+
     private class Bridge {
+        @JavascriptInterface public int audioCount(String list) {
+            int k = 0;
+            try { JSONArray a = new JSONArray(list); for (int i = 0; i < a.length(); i++) { File f = audioFile(a.getString(i)); if (f != null && f.isFile()) k++; } } catch (Exception ignored) { }
+            return k;
+        }
+        @JavascriptInterface public void audioDownload(final String list) {
+            if (dlRunning) return;
+            dlRunning = true;
+            new Thread(() -> {
+                int done = 0, fail = 0, total = 0;
+                try {
+                    JSONArray a = new JSONArray(list); total = a.length();
+                    for (int i = 0; i < total; i++) {
+                        String rel = a.getString(i); File f = audioFile(rel);
+                        if (f != null && !f.isFile()) {
+                            try {
+                                f.getParentFile().mkdirs();
+                                HttpURLConnection c = (HttpURLConnection) new URL(AUDIO_BASE + rel).openConnection();
+                                c.setConnectTimeout(15000); c.setReadTimeout(30000);
+                                if (c.getResponseCode() != 200) { fail++; c.disconnect(); }
+                                else {
+                                    File tmp = new File(f.getPath() + ".part");
+                                    InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(tmp);
+                                    byte[] b = new byte[16384]; int n; while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                                    out.close(); in.close(); c.disconnect();
+                                    if (!tmp.renameTo(f)) { tmp.delete(); fail++; }
+                                }
+                            } catch (Exception e) { fail++; }
+                        }
+                        done++;
+                        js("window.__dlProg&&window.__dlProg(" + done + "," + total + "," + fail + ",false)");
+                    }
+                } catch (Exception ignored) { }
+                dlRunning = false;
+                js("window.__dlProg&&window.__dlProg(" + done + "," + total + "," + fail + ",true)");
+            }).start();
+        }
         @JavascriptInterface public int status() { return state; }
         @JavascriptInterface public int voiceCount() { return voices.size(); }
         @JavascriptInterface public void speak(String text, int voice, String id) {
