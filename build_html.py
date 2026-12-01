@@ -3,6 +3,9 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 P=json.load(open('src/pieces.json'))
 read=P['read'].replace("function readExam(parts,n){\n resetShell();","function readExam(parts,n){\n resetShell();view='exam';")
 read=read.replace("cur={mod:m};setMod(MODN[m]+' · Test '+n+' · ফলাফল');","cur={mod:m};view='result';setMod(MODN[m]+' · Test '+n+' · ফলাফল');")
+_g="const band=conv(m==='L'?LT:RT,c);addHist(m,n,band,c+'/40 সঠিক');"
+assert _g in read
+read=read.replace(_g,_g+"try{recordLR(m,n,parts,K)}catch(e){console.warn('recordLR',e)}")
 read=read.replace("(n<30?'<button class=\"btn ghost\" id=\"next\">Test '+(n+1)+'</button>':'')","(available(m,n+1)?'<button class=\"btn ghost\" id=\"next\">Test '+(n+1)+'</button>':'')")
 js='{\n'+P['head']+P['valid']+P['shell']+read+P['chart']+open('src/new.js').read()+'\n}'
 css=open('src/style.css').read()

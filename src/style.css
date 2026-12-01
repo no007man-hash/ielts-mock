@@ -201,3 +201,15 @@ summary{cursor:pointer;font-weight:600;font-family:"Hind Siliguri";min-height:30
 .notice p{margin:6px 0 0;line-height:1.7}
 .notice .btn{margin-top:10px}
 .notice .nx{position:absolute;top:8px;right:8px;background:none;border:0;font-size:18px;cursor:pointer;padding:4px 8px;color:inherit}
+
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 18px}
+.qbtn{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line,#ddd);background:var(--card,#fff);color:inherit;cursor:pointer;font:inherit;font-family:"Hind Siliguri"}
+.qbtn span{font-size:13px;opacity:.7}
+@media(max-width:520px){.quick{grid-template-columns:1fr}}
+.psum{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:8px 0 18px}.psum div{display:flex;flex-direction:column;padding:12px;border:1px solid var(--line,#ddd);border-radius:12px}.psum span{font-size:13px;opacity:.75;margin-top:2px}
+.bchart{width:100%;height:auto;color:inherit}
+.ktab{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}.krow{display:grid;grid-template-columns:minmax(120px,1.3fr) 2fr 48px;gap:10px;align-items:center;font-size:14px}.kn span{display:block;font-size:12px;opacity:.6}.kbar{height:10px;border-radius:6px;background:rgba(127,127,127,.18);overflow:hidden}.kbar i{display:block;height:100%}
+.weak{border-color:#e0a100}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}.chip{border:1px solid var(--line,#ccc);background:none;color:inherit;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit}.chip.on{background:var(--ink,#1d1d1f);color:#fff;border-color:transparent}
+.mcard{border:1px solid var(--line,#ddd);border-radius:14px;padding:14px;margin-bottom:12px}.mh{font-size:13px;font-weight:600}.mh span{font-weight:400;opacity:.65;margin-left:6px}.mq{margin:8px 0;font-size:16px}.mo{font-size:14px;opacity:.85;margin-bottom:6px}.ma{display:flex;flex-direction:column;gap:6px;margin-top:8px}.ma .n{color:#c0392b}.ma .y{color:#127a3e}.ma .btn{align-self:flex-start;margin-top:6px}
+.wfb{list-style:none;padding:0;margin:6px 0 14px}.wfb li{padding:6px 0;line-height:1.6;border-bottom:1px dashed rgba(127,127,127,.25)}.wfb .ok{color:#127a3e}.wfb .warn{color:#9a5b00}

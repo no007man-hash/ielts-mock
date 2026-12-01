@@ -115,6 +115,83 @@ window.__notice=txt=>{try{const n=JSON.parse(txt);store.set('ielts-notice',n&&n.
 function noticeBox(){showNotice();const last=store.get('ielts-notice-t',0);if(Date.now()-last<20*60e3)return;store.set('ielts-notice-t',Date.now());
  if(NATIVE&&typeof NATIVE.fetchNotice==='function'){try{NATIVE.fetchNotice()}catch(e){}}
  else if(WEB)fetch(NOTICE_URL+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{if(t)window.__notice(t)}).catch(()=>{})}
+/* ---------- question kinds, mistakes, stats ---------- */
+function qKind(g){const t=g.type,ins=String(g.instruction||'');
+ if(t==='gap')return 'শূন্যস্থান পূরণ (Gap fill)';if(t==='mcq')return 'Multiple choice';if(t==='tfng')return 'True / False / Not Given';if(t==='ynng')return 'Yes / No / Not Given';
+ if(/heading/i.test(ins))return 'Matching headings';if(/map|plan|label/i.test(ins))return 'Map / plan labelling';if(/which paragraph|paragraph contains/i.test(ins))return 'Matching information';
+ if(/ending/i.test(ins))return 'Sentence endings';if(/summary/i.test(ins))return 'Summary (word list)';if(/researcher|statement/i.test(ins))return 'Matching features';return 'Matching'}
+const KTIP={'True / False / Not Given':'লেখায় উল্টো কথা থাকলে FALSE, কিছুই না থাকলে NOT GIVEN। নিজের জ্ঞান দিয়ে উত্তর দেবেন না, শুধু প্যাসেজ দেখুন।',
+ 'Yes / No / Not Given':'এখানে তথ্য নয়, লেখকের মতামত খুঁজুন। "In my view", "I believe" ধরনের বাক্যের কাছে উত্তর থাকে।',
+ 'Matching headings':'প্রতিটি অনুচ্ছেদের প্রথম ও শেষ বাক্যে মূল ভাব থাকে। একই শব্দ দেখে heading বাছবেন না, পুরো অনুচ্ছেদের ভাব মেলান।',
+ 'শূন্যস্থান পূরণ (Gap fill)':'শব্দসীমা (ONE WORD / TWO WORDS) আর বানান খেয়াল করুন। Listening-এ বক্তা প্রথমে ভুল বলে পরে শুধরে নিতে পারে।',
+ 'Multiple choice':'সব অপশনই সাধারণত কোথাও উল্লেখ থাকে। প্রশ্নের সাথে ঠিক যেটা মেলে সেটাই বাছুন, শুধু শব্দ মিল দেখে নয়।',
+ 'Map / plan labelling':'শুরুর বিন্দু আর দিক নির্দেশক শব্দ (left, opposite, beyond, next to) মন দিয়ে শুনুন।',
+ 'Matching information':'প্রশ্নগুলো ক্রম অনুযায়ী থাকে না। আগে প্রশ্নের মূল শব্দ বুঝে নিন, তারপর প্রতিটি অনুচ্ছেদ দ্রুত দেখুন।',
+ 'Sentence endings':'ব্যাকরণ আর অর্থ দুটোই মিলতে হবে। প্রতিটি শুরুর অংশের জন্য প্যাসেজের নির্দিষ্ট জায়গা খুঁজে নিন।',
+ 'Summary (word list)':'শূন্যস্থানের আগে-পরের শব্দ দেখে বুঝুন কোন ধরনের শব্দ লাগবে (noun, adjective…)।',
+ 'Matching features':'নামগুলো প্যাসেজে আগে চিহ্নিত করুন, তারপর প্রতিটি মন্তব্য মেলান।','Matching':'অপশনগুলো আগে পড়ে নিন, তারপর মেলান।'};
+function recordLR(m,n,parts,K){
+ const st=store.get('ielts-tstat',{});st[m]=st[m]||{};let mist=store.get('ielts-mist',[]);
+ parts.forEach((p,pi)=>p.groups.forEach(g=>{const kind=qKind(g);g.items.forEach(it=>{const k=K[it.n];if(!k)return;const v=ans(it.n),ok=isRight(k,v);
+  const s=st[m][kind]||[0,0];s[0]+=ok?1:0;s[1]++;st[m][kind]=s;const id=m+'-'+n+'-'+it.n;mist=mist.filter(x=>x.id!==id);
+  if(!ok){const opts=it.options?it.options.map((o,i)=>'ABCD'[i]+'. '+o):(g.options?g.options.map(o=>o.k+'. '+o.t):null);
+   mist.unshift({id,m,n,q:it.n,kind,ctx:p.title||'',ins:g.instruction||'',text:it.text,opts,your:String(v||''),correct:Array.isArray(it.answer)?it.answer.join(' / '):String(it.answer),why:it.why_bn||'',d:Date.now()})}})}));
+ store.set('ielts-tstat',st);store.set('ielts-mist',mist.slice(0,400))}
+function progLinks(){const w=app.querySelector('.home .cards');if(!w)return;const k=store.get('ielts-mist',[]).length;const d=document.createElement('div');d.className='quick';
+ d.innerHTML='<button class="qbtn" id="gprog"><b>📈 আমার অগ্রগতি</b><span>ব্যান্ডের গ্রাফ ও দুর্বল জায়গা</span></button><button class="qbtn" id="gmist"><b>📕 ভুলের খাতা'+(k?' ('+k+')':'')+'</b><span>ভুল প্রশ্নগুলো আবার অনুশীলন</span></button>';
+ w.parentNode.insertBefore(d,w);$('gprog').onclick=progress;$('gmist').onclick=()=>mistakes('all')}
+function bandChart(pts){if(pts.length<1)return '<p class="note">এখনো Listening বা Reading টেস্ট দেননি। টেস্ট দিলে এখানে গ্রাফ দেখাবে।</p>';
+ const W=640,H=230,L=34,R=12,T=14,B=28,ser={L:[],R:[]};pts.forEach((p,i)=>ser[p.m].push([i,p.band]));
+ const x=i=>L+(pts.length<2?(W-L-R)/2:i*(W-L-R)/(pts.length-1)),y=b=>T+(9-b)*(H-T-B)/6;let s='<svg viewBox="0 0 '+W+' '+H+'" class="bchart" role="img" aria-label="ব্যান্ডের গ্রাফ">';
+ for(let b=3;b<=9;b++)s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(b)+'" y2="'+y(b)+'" stroke="currentColor" opacity=".12"/><text x="'+(L-8)+'" y="'+(y(b)+4)+'" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">'+b+'</text>';
+ const col={L:'#2f7bf5',R:'#7a1630'};['L','R'].forEach(m=>{const a=ser[m];if(!a.length)return;s+='<polyline fill="none" stroke="'+col[m]+'" stroke-width="2.5" points="'+a.map(p=>x(p[0])+','+y(Math.max(3,p[1]))).join(' ')+'"/>';a.forEach(p=>s+='<circle cx="'+x(p[0])+'" cy="'+y(Math.max(3,p[1]))+'" r="4" fill="'+col[m]+'"><title>'+MODN[m]+' '+fx(p[1])+'</title></circle>')});
+ return s+'</svg><div class="legend"><span><i style="background:#2f7bf5"></i>Listening</span><span><i style="background:#7a1630"></i>Reading</span></div>'}
+function progress(){resetShell();setMod('আমার অগ্রগতি');$('exit').hidden=true;view='progress';window.scrollTo(0,0);
+ const h=store.get('ielts-hist',[]).slice().reverse(),pts=h.filter(x=>(x.m==='L'||x.m==='R')&&x.band!=null).slice(-24),st=store.get('ielts-tstat',{});
+ const sum=m=>{const a=h.filter(x=>x.m===m&&x.band!=null).map(x=>x.band);if(!a.length)return '<div><b>'+MODN[m]+'</b><span>এখনো দেননি</span></div>';const last=a.slice(-3),avg=last.reduce((p,c)=>p+c,0)/last.length,first=a.slice(0,Math.min(3,a.length)),f=first.reduce((p,c)=>p+c,0)/first.length;
+  const diff=a.length>=4?avg-f:0;return '<div><b>'+MODN[m]+'</b><span>'+a.length+'টি টেস্ট · সাম্প্রতিক গড় '+fx(Math.round(avg*2)/2)+(diff>=.5?' · ▲ উন্নতি':diff<=-.5?' · ▼ কমেছে':'')+'</span></div>'};
+ const typeTable=m=>{const o=st[m]||{},rows=Object.entries(o).filter(e=>e[1][1]>0).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]);if(!rows.length)return '';
+  return '<h3 class="bn">'+MODN[m]+': প্রশ্নের ধরন অনুযায়ী</h3><div class="ktab">'+rows.map(([k,v])=>{const p=Math.round(100*v[0]/v[1]);return '<div class="krow"><div class="kn">'+esc(k)+'<span>'+v[0]+'/'+v[1]+'</span></div><div class="kbar"><i style="width:'+p+'%;background:'+(p<50?'#c0392b':p<70?'#e0a100':'#127a3e')+'"></i></div><b>'+p+'%</b></div>'}).join('')+'</div>'};
+ let weak=null;['L','R'].forEach(m=>Object.entries(st[m]||{}).forEach(([k,v])=>{if(v[1]>=5){const p=v[0]/v[1];if(!weak||p<weak.p)weak={m,k,p}}}));
+ app.innerHTML='<div class="wrap home prog"><h1 class="bn">আমার অগ্রগতি</h1><div class="psum">'+'LRWS'.split('').map(sum).join('')+'</div><h3 class="bn">Listening ও Reading ব্যান্ড</h3>'+bandChart(pts)+
+ (weak&&weak.p<.75?'<div class="rules weak"><b>সবচেয়ে দুর্বল জায়গা: '+esc(weak.k)+' ('+MODN[weak.m]+', '+Math.round(weak.p*100)+'% সঠিক)</b><p>'+esc(KTIP[weak.k]||'')+'</p></div>':'')+
+ typeTable('L')+typeTable('R')+'<div class="actions"><button class="btn" id="pm">📕 ভুলের খাতা দেখুন</button><button class="btn ghost" id="ph">← হোম</button></div></div>';
+ $('pm').onclick=()=>mistakes('all');$('ph').onclick=home}
+function mistakes(f){resetShell();setMod('ভুলের খাতা');$('exit').hidden=true;view='mist';window.scrollTo(0,0);const all=store.get('ielts-mist',[]),list=all.filter(x=>f==='all'||x.m===f);
+ const chip=(k,t)=>'<button class="chip'+(f===k?' on':'')+'" data-f="'+k+'">'+t+'</button>';
+ app.innerHTML='<div class="wrap home mist"><h1 class="bn">ভুলের খাতা</h1><p class="lead">Listening ও Reading-এ যে প্রশ্নগুলো ভুল হয়েছে সেগুলো এখানে জমা থাকে। আগে নিজে উত্তর ভাবুন, তারপর "উত্তর দেখুন" চাপুন। পরের বার একই প্রশ্ন ঠিক করলে নিজে থেকেই এখান থেকে সরে যাবে।</p><div class="chips">'+chip('all','সব ('+all.length+')')+chip('L','Listening')+chip('R','Reading')+'</div>'+
+ (list.length?list.slice(0,80).map((x,i)=>'<div class="mcard"><div class="mh">'+esc(MODN[x.m])+' · Test '+esc(x.n)+' · প্রশ্ন '+esc(x.q)+' <span>'+esc(x.kind)+'</span></div>'+(x.ctx?'<div class="note">'+esc(x.ctx)+'</div>':'')+'<p class="mq">'+esc(x.text)+'</p>'+
+  (x.opts?'<div class="mo">'+x.opts.slice(0,9).map(o=>'<div>'+esc(o)+'</div>').join('')+'</div>':'')+
+  '<details><summary>উত্তর দেখুন</summary><div class="ma"><div>আপনার উত্তর: <b class="n">'+(esc(x.your)||'খালি')+'</b></div><div>সঠিক উত্তর: <b class="y">'+esc(x.correct)+'</b></div>'+(x.why?'<div class="why">'+esc(x.why)+'</div>':'')+'<button class="btn ghost" data-del="'+esc(x.id)+'">✓ শিখে ফেলেছি</button></div></details></div>').join(''):'<div class="empty">'+(all.length?'এই ভাগে কোনো ভুল নেই।':'এখনো কোনো ভুল জমা নেই। Listening বা Reading টেস্ট দিলে ভুল প্রশ্নগুলো এখানে আসবে।')+'</div>')+
+ '<div class="actions"><button class="btn ghost" id="mh">← হোম</button></div></div>';
+ app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>mistakes(b.dataset.f));
+ app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{store.set('ielts-mist',store.get('ielts-mist',[]).filter(x=>x.id!==b.dataset.del));const c=b.closest('.mcard');if(c)c.remove()});$('mh').onclick=home}
+/* ---------- Writing automatic feedback ---------- */
+const LINK=['however','moreover','furthermore','in addition','additionally','therefore','consequently','as a result','on the other hand','in contrast','whereas','while','although','even though','despite','nevertheless','for example','for instance','such as','in conclusion','to conclude','overall','firstly','secondly','finally','similarly','likewise','in particular','because','since','thus','hence','meanwhile','by contrast','not only','this means'];
+const WSTOP=new Set('the a an and or but of to in on at for with by from as is are was were be been being this that these those it its they them their there here which who whom whose what when where why how than then so such can could would should may might will shall do does did has have had not no more most less many much very also into over under about between during after before while because if some any each other one two three people'.split(' '));
+const INF=[["a lot of","many / a large number of / a great deal of"],["lots of","many / numerous"],["stuff","things → materials / items"],["kids","children"],["gonna","going to"],["wanna","want to"],["okay","acceptable"],["really","very / extremely (বা বাদ দিন)"],["pretty","fairly / quite"],["get better","improve"],["big problem","serious / significant problem"]];
+function wfb(t,task){t=String(t||'');const words=(t.toLowerCase().match(/[a-z']+/g)||[]),wc=words.length;if(wc<20)return '<p class="note">বিশ্লেষণের জন্য লেখা খুব ছোট।</p>';
+ const L=[],good=x=>L.push('<li class="ok">✓ '+x+'</li>'),bad=x=>L.push('<li class="warn">⚠ '+x+'</li>'),low=' '+t.toLowerCase().replace(/\s+/g,' ')+' ';
+ const min=task===1?150:250;wc>=min?good('শব্দসংখ্যা '+wc+', যথেষ্ট (কমপক্ষে '+min+')।'):bad('শব্দসংখ্যা '+wc+'। কমপক্ষে '+min+' শব্দ লাগবে, নইলে ব্যান্ড কাটা যায়।');
+ if(task===1&&wc>230)bad('Task 1-এ '+wc+' শব্দ একটু বেশি। ১৭০-২০০ শব্দই যথেষ্ট; বাড়তি লিখলে Task 2-এর সময় কমে যায়।');
+ const paras=t.split(/\n/).filter(p=>(p.match(/[a-z]+/gi)||[]).length>=5).length;paras>=(task===1?3:4)?good(paras+'টি অনুচ্ছেদ, গঠন পরিষ্কার।'):bad('মাত্র '+paras+'টি অনুচ্ছেদ। '+(task===1?'ভূমিকা, overview আর ১-২টি বিস্তারিত অনুচ্ছেদ':'ভূমিকা, ২টি মূল অনুচ্ছেদ আর উপসংহার')+' আলাদা করে লিখুন (Enter দিয়ে)।');
+ const sents=t.split(/[.!?]+/).map(s=>(s.match(/[a-z']+/gi)||[]).length).filter(x=>x>=3),avg=sents.length?wc/sents.length:0,long=sents.filter(x=>x>40).length;
+ if(long)bad(long+'টি বাক্য ৪০ শব্দের বেশি লম্বা। এগুলো ভেঙে দুটো বাক্য করলে পড়তে সহজ হবে।');else if(avg&&avg<9)bad('বাক্যগুলো খুব ছোট (গড়ে '+Math.round(avg)+' শব্দ)। কিছু বাক্য because, which, although দিয়ে জুড়ে জটিল বাক্য লিখুন।');else good('বাক্যের দৈর্ঘ্য ভালো (গড়ে '+Math.round(avg)+' শব্দ)।');
+ const lk=LINK.filter(w=>low.includes(' '+w+' ')||low.includes(' '+w+','));lk.length>=(task===1?4:6)?good('সংযোজক শব্দ ব্যবহার ভালো: '+lk.slice(0,6).join(', ')+'।'):bad('সংযোজক শব্দ কম ('+(lk.join(', ')||'নেই')+')। However, In addition, For example, As a result ধরনের শব্দ যোগ করুন।');
+ const f={};words.filter(w=>w.length>=4&&!WSTOP.has(w)).forEach(w=>f[w]=(f[w]||0)+1);const lim=Math.max(4,Math.round(wc/55)),rep=Object.entries(f).filter(e=>e[1]>=lim).sort((a,b)=>b[1]-a[1]).slice(0,4);
+ rep.length?bad('কিছু শব্দ বারবার এসেছে: '+rep.map(e=>'"'+e[0]+'" ('+e[1]+' বার)').join(', ')+'। প্রতিশব্দ ব্যবহার করুন।'):good('একই শব্দ বেশি বার ব্যবহার হয়নি।');
+ const cont=(t.match(/\b\w+'(t|re|ll|ve|m|d)\b/gi)||[]).length;if(cont)bad(cont+'টি সংক্ষিপ্ত রূপ (যেমন don\'t, it\'s)। একাডেমিক লেখায় পুরো রূপ লিখুন: do not, it is।');
+ const inf=INF.filter(([w])=>new RegExp('\\b'+w+'\\b').test(low));if(inf.length)bad('অনানুষ্ঠানিক শব্দ: '+inf.map(([w,r])=>'"'+w+'" → '+r).join('; ')+'।');
+ if(task===1){/(overall|in general|it is clear|it can be seen|generally)/.test(low)?good('Overview আছে (Overall / In general)।'):bad('Overview পাওয়া যায়নি। "Overall, …" দিয়ে প্রধান প্রবণতা লিখুন, এটা Task 1-এ খুব জরুরি।');
+  const nums=(t.match(/\d/g)||[]).length;nums>=6?good('তথ্য ও সংখ্যা ব্যবহার করেছেন।'):bad('সংখ্যা খুব কম। চার্ট থেকে নির্দিষ্ট সংখ্যা উল্লেখ করুন।');
+  /(higher|lower|more than|less than|whereas|while|compared|than|the largest|the highest|the lowest|by contrast|similarly)/.test(low)?good('তুলনা করেছেন।'):bad('তুলনা কম। higher than, whereas, compared with ব্যবহার করে তুলনা করুন।');
+  if(/(i think|in my opinion|i believe|i feel)/.test(low))bad('Task 1-এ নিজের মতামত দেবেন না, শুধু তথ্য বর্ণনা করুন।')}
+ else{/(i (strongly |completely |partly )?(agree|disagree|believe|think)|in my (opinion|view)|i would argue|personally)/.test(low)?good('আপনার অবস্থান পরিষ্কার।'):bad('আপনার অবস্থান পরিষ্কার নয়। ভূমিকা ও উপসংহারে "In my opinion…" বা "I strongly agree…" লিখুন।');
+  /(in conclusion|to conclude|to sum up|overall)/.test(low)?good('উপসংহার আছে।'):bad('উপসংহার পাওয়া যায়নি। "In conclusion, …" দিয়ে শেষ অনুচ্ছেদ লিখুন।');
+  /(for example|for instance|such as|in bangladesh|in my country)/.test(low)?good('উদাহরণ দিয়েছেন।'):bad('উদাহরণ নেই। "For example, …" দিয়ে অন্তত একটি বাস্তব উদাহরণ দিন।')}
+ const uniq=new Set(words.filter(w=>w.length>=4)).size/Math.max(1,words.filter(w=>w.length>=4).length);uniq>=.55?good('শব্দভান্ডারে বৈচিত্র্য ভালো।'):bad('শব্দভান্ডারে বৈচিত্র্য কম। একই ভাব ভিন্ন শব্দে প্রকাশের চেষ্টা করুন।');
+ return '<ul class="wfb">'+L.join('')+'</ul>'}
+
 function about(){
  resetShell();setMod('');view='about';window.scrollTo(0,0);
  app.innerHTML='<div class="wrap home about"><h1 class="bn">অ্যাপ সম্পর্কে</h1>'+
@@ -133,7 +210,7 @@ function home(){
  'LRWS'.split('').map(k=>'<button class="card" data-m="'+k+'"><div class="ic">'+svgI(k)+'</div><h3>'+MODN[k]+'</h3><span>'+INFO[k]+'</span><b class="go">'+cnt(k)+'টি টেস্ট →</b></button>').join('')+
  '</div><h2 class="bn">আপনার আগের ফলাফল</h2><div class="hist">'+(h.length?h.slice(0,15).map(x=>'<div class="row"><div><b>'+esc(MODN[x.m]||x.m)+' · Test '+esc(x.n)+'</b> <span class="note">'+esc(x.detail||'')+'</span></div><div class="d note">'+esc(new Date(x.d).toLocaleString('bn-BD',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'</div><div class="band">'+esc(x.band==null?'–':fx(x.band))+'</div></div>').join(''):'<div class="empty">এখনো কোনো টেস্ট দেননি। প্রথম টেস্টের পর ব্যান্ড এখানে জমা থাকবে।</div>')+
  '</div><div class="rules"><b>মনে রাখুন</b><ul><li>প্রশ্নগুলো Cambridge-এর ফরম্যাট আর কঠিনতা মেনে লেখা নতুন টেস্ট, বইয়ের প্রশ্ন নয়।</li><li>Listening ও Reading-এর ব্যান্ড ৪০ প্রশ্নের প্রচলিত রূপান্তর তালিকা থেকে আনুমানিক।</li><li>Writing ও Speaking-এ নমুনা উত্তর আর নিজে যাচাই করার চেকলিস্ট পাবেন।</li></ul></div><footer class="credit">© 2026 Md. Al Noman · সর্বস্বত্ব সংরক্ষিত<br><button class="linkbtn" id="about">অ্যাপ সম্পর্কে</button></footer></div>';
- $('about').onclick=about;updBanner();noticeBox();
+ $('about').onclick=about;progLinks();updBanner();noticeBox();
  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>modPage(b.dataset.m));
 }
 const WEB=/^https?:/.test(location.protocol),AUDC='__AUDCACHE__';
@@ -180,7 +257,7 @@ function intro(m,n){
    $('sn').onclick=()=>{$('sndq').innerHTML=openHelp()+(m==='L'?'<button class="btn ghost" id="rd">পড়ে প্র্যাকটিস মোড</button>':'');bindHelp();if($('rd'))$('rd').onclick=()=>{cur.lmode='read';$('go').textContent='পড়ে প্র্যাকটিস শুরু করুন';$('rd').disabled=true}}};
  }
 }
-window.__back=()=>{if(view==='home')return 'exit';if(view==='about'){home();return 'ok'}if(view==='mod'){home();return 'ok'}if(view==='intro'||view==='result'){modPage(cur.mod||'L');return 'ok'}$('exit').click();return 'ok'};
+window.__back=()=>{if(view==='home')return 'exit';if(view==='about'||view==='progress'||view==='mist'){home();return 'ok'}if(view==='mod'){home();return 'ok'}if(view==='intro'||view==='result'){modPage(cur.mod||'L');return 'ok'}$('exit').click();return 'ok'};
 
 /* ---------- listening ---------- */
 let curParts=[];
@@ -242,7 +319,7 @@ function finishW(T,n,t1,t2){
  const n1=wcount(t1),n2=wcount(t2);addHist('W',n,null,'Task 1: '+n1+' শব্দ, Task 2: '+n2+' শব্দ');
  const para=s=>String(s||'').split(/\n+/).map(p=>'<p>'+esc(p)+'</p>').join('');
  app.innerHTML='<div class="res"><h2>Writing জমা হয়েছে</h2><p class="lead">Task 1: '+n1+' শব্দ'+(n1<150?' (১৫০-এর কম, ব্যান্ড কাটা যাবে)':'')+' · Task 2: '+n2+' শব্দ'+(n2<250?' (২৫০-এর কম, ব্যান্ড কাটা যাবে)':'')+'</p>'+
- '<h3 class="bn">Task 1: নিজে যাচাই করুন</h3>'+checklist(CK1,'ck1-'+n)+'<details open><summary>Task 1-এর নমুনা উত্তর (Band 8)</summary><div class="tr">'+para(T.task1.model)+'</div></details>'+
+ '<div class="rules"><b>স্বয়ংক্রিয় বিশ্লেষণ</b><p class="note">এটি গঠন, শব্দসংখ্যা, সংযোজক শব্দ আর শব্দের পুনরাবৃত্তি দেখে পরামর্শ দেয়। ব্যাকরণ বা যুক্তির মান বিচার করতে পারে না, তাই নিচের চেকলিস্ট আর নমুনা উত্তরের সাথেও মিলিয়ে নিন।</p><h4>Task 1</h4>'+wfb(t1,1)+'<h4>Task 2</h4>'+wfb(t2,2)+'</div>'+'<h3 class="bn">Task 1: নিজে যাচাই করুন</h3>'+checklist(CK1,'ck1-'+n)+'<details open><summary>Task 1-এর নমুনা উত্তর (Band 8)</summary><div class="tr">'+para(T.task1.model)+'</div></details>'+
  '<h3 class="bn" style="margin-top:24px">Task 2: নিজে যাচাই করুন</h3>'+checklist(CK2,'ck2-'+n)+'<details open><summary>Task 2-এর নমুনা উত্তর (Band 8)</summary><div class="tr">'+para(T.task2.model)+'</div></details>'+
  (T.vocab&&T.vocab.length?'<h3 class="bn" style="margin-top:24px">দরকারি শব্দ ও বাক্যাংশ</h3><div class="optlist">'+T.vocab.map(v=>'<div>'+esc(v)+'</div>').join('')+'</div>':'')+
  '<details><summary>আপনার লেখা</summary><div class="tr"><p><b>Task 1</b></p><p style="white-space:pre-wrap">'+esc(t1)+'</p><p><b>Task 2</b></p><p style="white-space:pre-wrap">'+esc(t2)+'</p></div></details>'+
