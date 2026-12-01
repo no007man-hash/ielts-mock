@@ -96,10 +96,17 @@ const svgI=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const INFO={L:'৪ পার্ট · ৪০ প্রশ্ন · প্রায় ৩০ মিনিট',R:'৩ প্যাসেজ · ৪০ প্রশ্ন · ৬০ মিনিট',W:'Task 1 + Task 2 · ৬০ মিনিট',S:'৩ পার্ট · ১১–১৪ মিনিট'};
 const cnt=m=>Object.keys(TESTS[m]||{}).length;
 let view='home';
+function appVer(){try{return NATIVE&&NATIVE.appVersionCode?NATIVE.appVersionCode():0}catch(e){return 0}}
+const APK_URL='https://github.com/no007man-hash/ielts-mock/releases/latest/download/IELTS-Mock.apk';
+function updBanner(){if(!NATIVE||typeof NATIVE.checkUpdate!=='function')return;const cur=appVer();if(!cur)return;
+ const u=store.get('ielts-upd',{});
+ if(u.code>cur&&view==='home'&&!$('updbar')){const d=document.createElement('div');d.id='updbar';d.className='updbar';d.innerHTML='<div><b>নতুন ভার্সন এসেছে ('+esc(u.tag||'')+')</b><span>নতুন টেস্ট ও উন্নতি পেতে আপডেট করুন। আগের রেজাল্ট মুছবে না।</span></div><button class="btn" id="upddl">ডাউনলোড</button>';const w=app.querySelector('.wrap');if(w)w.insertBefore(d,w.firstChild);$('upddl').onclick=()=>NATIVE.openUrl(APK_URL)}
+ if(!u.t||Date.now()-u.t>6*3600e3){store.set('ielts-upd',Object.assign({},u,{t:Date.now()}));try{NATIVE.checkUpdate()}catch(e){}}}
+window.__update=(code,tag)=>{store.set('ielts-upd',{code,tag,t:Date.now()});if(view==='home')updBanner()};
 function about(){
  resetShell();setMod('');view='about';window.scrollTo(0,0);
  app.innerHTML='<div class="wrap home about"><h1 class="bn">অ্যাপ সম্পর্কে</h1>'+
- '<div class="rules"><b>IELTS মক টেস্ট</b><ul><li>ডেভেলপার: <b>Md. Al Noman</b></li><li>টেস্ট: Listening, Reading, Writing ও Speaking, প্রতিটিতে '+cnt('L')+'টি</li><li>সর্বশেষ আপডেট: __BUILD__</li></ul></div>'+
+ '<div class="rules"><b>IELTS মক টেস্ট</b><ul><li>ডেভেলপার: <b>Md. Al Noman</b></li><li>টেস্ট: Listening, Reading, Writing ও Speaking, প্রতিটিতে '+cnt('L')+'টি</li>'+(appVer()?'<li>অ্যাপ ভার্সন: '+esc(NATIVE.appVersionName?NATIVE.appVersionName():'')+'</li>':'')+'<li>সর্বশেষ আপডেট: __BUILD__</li></ul></div>'+
  '<div class="rules"><b>কপিরাইট</b><p>© 2026 Md. Al Noman। সর্বস্বত্ব সংরক্ষিত। এই অ্যাপের প্রশ্ন, প্যাসেজ, অডিও ও অন্যান্য কনটেন্ট অনুমতি ছাড়া কপি করে বিক্রি বা অন্য কোথাও প্রকাশ করা যাবে না। ব্যক্তিগত প্র্যাকটিসের জন্য বিনামূল্যে ব্যবহার ও শেয়ার করা যাবে।</p></div>'+
  '<div class="rules"><b>দাবিত্যাগ (Disclaimer)</b><p>এটি একটি স্বাধীন প্র্যাকটিস অ্যাপ। IELTS, British Council, IDP বা Cambridge University Press &amp; Assessment-এর সাথে এর কোনো সম্পর্ক নেই এবং এটি তাদের দ্বারা অনুমোদিত নয়। IELTS নামটি এই প্রতিষ্ঠানগুলোর নিবন্ধিত ট্রেডমার্ক। সব প্রশ্ন নতুন করে লেখা; আসল পরীক্ষা বা Cambridge বইয়ের প্রশ্ন নয়। ব্যান্ড স্কোর আনুমানিক।</p></div>'+
  '<div class="rules"><b>কৃতজ্ঞতা</b><p>Listening-এর ভয়েস তৈরি হয়েছে Kokoro TTS দিয়ে (Apache 2.0 লাইসেন্স)।</p></div>'+
@@ -113,7 +120,7 @@ function home(){
  'LRWS'.split('').map(k=>'<button class="card" data-m="'+k+'"><div class="ic">'+svgI(k)+'</div><h3>'+MODN[k]+'</h3><span>'+INFO[k]+'</span><b class="go">'+cnt(k)+'টি টেস্ট →</b></button>').join('')+
  '</div><h2 class="bn">আপনার আগের ফলাফল</h2><div class="hist">'+(h.length?h.slice(0,15).map(x=>'<div class="row"><div><b>'+esc(MODN[x.m]||x.m)+' · Test '+esc(x.n)+'</b> <span class="note">'+esc(x.detail||'')+'</span></div><div class="d note">'+esc(new Date(x.d).toLocaleString('bn-BD',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'</div><div class="band">'+esc(x.band==null?'–':fx(x.band))+'</div></div>').join(''):'<div class="empty">এখনো কোনো টেস্ট দেননি। প্রথম টেস্টের পর ব্যান্ড এখানে জমা থাকবে।</div>')+
  '</div><div class="rules"><b>মনে রাখুন</b><ul><li>প্রশ্নগুলো Cambridge-এর ফরম্যাট আর কঠিনতা মেনে লেখা নতুন টেস্ট, বইয়ের প্রশ্ন নয়।</li><li>Listening ও Reading-এর ব্যান্ড ৪০ প্রশ্নের প্রচলিত রূপান্তর তালিকা থেকে আনুমানিক।</li><li>Writing ও Speaking-এ নমুনা উত্তর আর নিজে যাচাই করার চেকলিস্ট পাবেন।</li></ul></div><footer class="credit">© 2026 Md. Al Noman · সর্বস্বত্ব সংরক্ষিত<br><button class="linkbtn" id="about">অ্যাপ সম্পর্কে</button></footer></div>';
- $('about').onclick=about;
+ $('about').onclick=about;updBanner();
  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>modPage(b.dataset.m));
 }
 const WEB=/^https?:/.test(location.protocol),AUDC='__AUDCACHE__';

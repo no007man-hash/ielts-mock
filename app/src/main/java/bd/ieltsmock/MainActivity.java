@@ -145,6 +145,32 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private void js(final String code) { runOnUiThread(() -> web.evaluateJavascript(code, null)); }
 
     private class Bridge {
+        @JavascriptInterface public int appVersionCode() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
+        }
+        @JavascriptInterface public String appVersionName() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
+        }
+        @JavascriptInterface public void openUrl(final String url) {
+            if (url == null || !url.startsWith("https://")) return;
+            runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))); } catch (Exception ignored) { } });
+        }
+        @JavascriptInterface public void checkUpdate() {
+            new Thread(() -> {
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL("https://api.github.com/repos/no007man-hash/ielts-mock/releases/latest").openConnection();
+                    c.setConnectTimeout(10000); c.setReadTimeout(15000);
+                    c.setRequestProperty("Accept", "application/vnd.github+json");
+                    if (c.getResponseCode() != 200) { c.disconnect(); return; }
+                    InputStream in = c.getInputStream(); java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                    byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0) bo.write(b, 0, n); in.close(); c.disconnect();
+                    String tag = new JSONObject(bo.toString("UTF-8")).optString("tag_name", "");
+                    if (!tag.matches("v1\\.\\d+")) return;
+                    final int code = Integer.parseInt(tag.substring(3));
+                    js("window.__update&&window.__update(" + code + ",'" + tag + "')");
+                } catch (Exception ignored) { }
+            }).start();
+        }
         @JavascriptInterface public int audioCount(String list) {
             int k = 0;
             try { JSONArray a = new JSONArray(list); for (int i = 0; i < a.length(); i++) { File f = audioFile(a.getString(i)); if (f != null && f.isFile()) k++; } } catch (Exception ignored) { }

@@ -190,3 +190,8 @@ summary{cursor:pointer;font-weight:600;font-family:"Hind Siliguri";min-height:30
 .credit{text-align:center;margin:30px 0 10px;font-family:"Hind Siliguri";font-size:14px;color:var(--muted,#666)}
 .linkbtn{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px;margin-top:4px}
 .about .rules p{margin:8px 0 0;line-height:1.7}
+
+.updbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff4d6;border:1px solid #f0c24b;border-radius:14px;padding:12px 14px;margin:0 0 18px;font-family:"Hind Siliguri"}
+.updbar div{display:flex;flex-direction:column;gap:2px}
+.updbar span{font-size:13px;opacity:.8}
+.updbar .btn{white-space:nowrap}
