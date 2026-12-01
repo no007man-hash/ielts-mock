@@ -195,3 +195,4 @@ summary{cursor:pointer;font-weight:600;font-family:"Hind Siliguri";min-height:30
 .updbar div{display:flex;flex-direction:column;gap:2px}
 .updbar span{font-size:13px;opacity:.8}
 .updbar .btn{white-space:nowrap}
+.updbar{align-items:flex-start}.updbar ul{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.6}.updbar .updnew{margin-top:6px;font-size:14px}

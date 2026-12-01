@@ -35,7 +35,7 @@ jobs:
         run: |
           TAG=v1.${{ github.run_number }}
           cp IELTS-Mock.apk "IELTS-Mock-$TAG.apk"
-          gh release create "$TAG" IELTS-Mock.apk "IELTS-Mock-$TAG.apk" --title "IELTS Mock $TAG" --notes "Download the APK and install it on Android." --latest
+          gh release create "$TAG" IELTS-Mock.apk "IELTS-Mock-$TAG.apk" --title "IELTS Mock $TAG" --notes-file NOTES.md --latest
       - name: Share build log on failure
         if: failure()
         env: { GH_TOKEN: '${{ github.token }}' }

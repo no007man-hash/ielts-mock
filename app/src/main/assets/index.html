@@ -208,6 +208,7 @@ summary{cursor:pointer;font-weight:600;font-family:"Hind Siliguri";min-height:30
 .updbar div{display:flex;flex-direction:column;gap:2px}
 .updbar span{font-size:13px;opacity:.8}
 .updbar .btn{white-space:nowrap}
+.updbar{align-items:flex-start}.updbar ul{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.6}.updbar .updnew{margin-top:6px;font-size:14px}
 
 body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 </style>
@@ -436,9 +437,9 @@ function appVer(){try{return NATIVE&&NATIVE.appVersionCode?NATIVE.appVersionCode
 const APK_URL='https://github.com/no007man-hash/ielts-mock/releases/latest/download/IELTS-Mock.apk';
 function updBanner(){if(!NATIVE||typeof NATIVE.checkUpdate!=='function')return;const cur=appVer();if(!cur)return;
  const u=store.get('ielts-upd',{});
- if(u.code>cur&&view==='home'&&!$('updbar')){const d=document.createElement('div');d.id='updbar';d.className='updbar';d.innerHTML='<div><b>নতুন ভার্সন এসেছে ('+esc(u.tag||'')+')</b><span>নতুন টেস্ট ও উন্নতি পেতে আপডেট করুন। আগের রেজাল্ট মুছবে না।</span></div><button class="btn" id="upddl">ডাউনলোড</button>';const w=app.querySelector('.wrap');if(w)w.insertBefore(d,w.firstChild);$('upddl').onclick=()=>NATIVE.openUrl(APK_URL)}
+ if(u.code>cur&&view==='home'&&!$('updbar')){const d=document.createElement('div');d.id='updbar';d.className='updbar';d.innerHTML='<div><b>নতুন ভার্সন এসেছে ('+esc(u.tag||'')+')</b><span>আগের রেজাল্ট মুছবে না।</span>'+((u.notes||'').trim()?'<b class="updnew">কী কী নতুন</b><ul>'+u.notes.split(/\r?\n/).map(l=>l.replace(/^[-*•]\s*/,'').trim()).filter(Boolean).slice(0,8).map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>':'')+'</div><button class="btn" id="upddl">ডাউনলোড</button>';const w=app.querySelector('.wrap');if(w)w.insertBefore(d,w.firstChild);$('upddl').onclick=()=>NATIVE.openUrl(APK_URL)}
  if(!u.t||Date.now()-u.t>6*3600e3){store.set('ielts-upd',Object.assign({},u,{t:Date.now()}));try{NATIVE.checkUpdate()}catch(e){}}}
-window.__update=(code,tag)=>{store.set('ielts-upd',{code,tag,t:Date.now()});if(view==='home')updBanner()};
+window.__update=(code,tag,notes)=>{store.set('ielts-upd',{code,tag,notes:notes||'',t:Date.now()});const b=$('updbar');if(b)b.remove();if(view==='home')updBanner()};
 function about(){
  resetShell();setMod('');view='about';window.scrollTo(0,0);
  app.innerHTML='<div class="wrap home about"><h1 class="bn">অ্যাপ সম্পর্কে</h1>'+

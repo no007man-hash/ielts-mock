@@ -164,10 +164,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     if (c.getResponseCode() != 200) { c.disconnect(); return; }
                     InputStream in = c.getInputStream(); java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
                     byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0) bo.write(b, 0, n); in.close(); c.disconnect();
-                    String tag = new JSONObject(bo.toString("UTF-8")).optString("tag_name", "");
+                    JSONObject rel = new JSONObject(bo.toString("UTF-8"));
+                    String tag = rel.optString("tag_name", "");
+                    final String notes = JSONObject.quote(rel.optString("body", ""));
                     if (!tag.matches("v1\\.\\d+")) return;
                     final int code = Integer.parseInt(tag.substring(3));
-                    js("window.__update&&window.__update(" + code + ",'" + tag + "')");
+                    js("window.__update&&window.__update(" + code + ",'" + tag + "'," + notes + ")");
                 } catch (Exception ignored) { }
             }).start();
         }
