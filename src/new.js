@@ -75,9 +75,9 @@ const STT=(NATIVE&&NATIVE.sttAvailable)?NATIVE:(WSR?{
  sttAvailable:()=>true,
  sttStart(){wsrWant=true;const go=()=>{try{wsr=new WSR();wsr.lang=sttLang();wsr.continuous=true;wsr.interimResults=true;
   wsr.onstart=()=>window.__sttState('listening','');
-  wsr.onresult=e=>{let inter='';for(let k=e.resultIndex;k<e.results.length;k++){const r=e.results[k];if(r.isFinal)window.__sttFinal(r[0].transcript.trim());else inter+=r[0].transcript}if(inter)window.__sttPartial(inter)};
+  let lastInter='';wsr.onresult=e=>{let inter='';for(let k=e.resultIndex;k<e.results.length;k++){const r=e.results[k];if(r.isFinal){window.__sttFinal(r[0].transcript.trim());lastInter=''}else inter+=r[0].transcript}lastInter=inter;if(inter)window.__sttPartial(inter)};
   wsr.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){wsrWant=false;window.__sttState('idle','denied')}else if(e.error==='network'){wsrWant=false;window.__sttState('idle','network')}};
-  wsr.onend=()=>{if(wsrWant)setTimeout(go,250);else window.__sttState('idle','stopped')};
+  wsr.onend=()=>{if(lastInter.trim()){window.__sttFinal(lastInter.trim());lastInter=''}if(wsrWant)setTimeout(go,250);else window.__sttState('idle','stopped')};
   wsr.start()}catch(err){wsrWant=false;window.__sttState('idle','unavailable')}};go()},
  sttStop(){wsrWant=false;try{wsr&&wsr.stop()}catch(e){}}}:null);
 const sttLang=()=>store.get('ielts-sttlang','en-IN');
@@ -358,8 +358,8 @@ function speakExam(t,n){
   if(cue)html+='<div class="cue"><b>'+esc(s.q)+'</b><p style="margin:6px 0 0">You should say:</p><ul>'+s.pts.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p style="margin:0">'+esc(s.end)+'</p></div><div id="ph" class="phase">প্রস্তুতির সময়: ১ মিনিট। নোট লিখুন।</div><textarea id="notes" rows="3" style="margin-top:10px" placeholder="নোট (ঐচ্ছিক)"></textarea>';
   const recM=sMode()==='rec'&&RECOK,canMic=recM||sttOK();
   html+='<div class="smode">'+(RECOK&&sttOK()?'<div class="seg"><button data-sm="text" class="'+(recM?'':'on')+'">✍ কথা থেকে লেখা</button><button data-sm="rec" class="'+(recM?'on':'')+'">🎙 রেকর্ড করে শুনুন</button></div>':'')+(!recM&&sttOK()?'<label class="acc">উচ্চারণ <select id="acc"><option value="en-IN">দক্ষিণ এশীয় (বাংলাদেশ/ভারত)</option><option value="en-GB">ব্রিটিশ</option><option value="en-US">আমেরিকান</option></select></label>':'')+'</div>'+
-  (recM?'<p class="note smh">এই মোডে আপনার কণ্ঠ রেকর্ড হবে, লেখা হবে না। রেকর্ড থামিয়ে শুনে নিজের উচ্চারণ ও সাবলীলতা যাচাই করুন। চাইলে নিচে উত্তর টাইপ করতে পারেন।</p>':(sttOK()?'<p class="note smh">ফোন কথা শুনে লিখবে। <b>কোনো শব্দ ভুল লিখলে নিচের বক্সে চাপ দিয়ে নিজে ঠিক করে দিন</b>, মূল্যায়ন এই লেখা দেখেই হবে।</p>':''));
-  html+='<div class="tools">'+(canMic?'<button class="btn mic" id="mic">'+(recM?'🎙 রেকর্ড শুরু করুন':'বলা শুরু করুন')+'</button>':'')+'<button class="btn ghost" id="rep">প্রশ্ন আবার শুনুন</button></div><div class="partial" id="partial"></div><div id="recs" class="recs"></div><textarea id="ans" rows="'+(cue?7:4)+'" placeholder="'+(recM?'(ঐচ্ছিক) উত্তর টাইপ করুন':sttOK()?'আপনি যা বলবেন তা এখানে লেখা হবে। ভুল হলে চাপ দিয়ে ঠিক করুন।':'উত্তর জোরে বলুন এবং এখানে লিখুন (English)')+'"></textarea><div class="wc"><span id="micst">'+(sttOK()?'':'কিবোর্ডের মাইক দিয়েও লিখতে পারেন')+'</span><span>শব্দ: <b id="wn">0</b></span></div><div class="actions"><button class="btn" id="nx">'+(i<SP.length-1?'পরের প্রশ্ন':'পরীক্ষা শেষ করুন')+'</button></div></div>';
+  (recM?'<p class="note smh">এই মোডে আপনার কণ্ঠ রেকর্ড হবে, লেখা হবে না। রেকর্ড থামিয়ে শুনে নিজের উচ্চারণ ও সাবলীলতা যাচাই করুন। চাইলে নিচে উত্তর টাইপ করতে পারেন।</p>':(sttOK()?'<p class="note smh">ফোন কথা শুনে লিখবে। <b>কোনো শব্দ ভুল লিখলে নিচের বক্সে চাপ দিয়ে নিজে ঠিক করে দিন</b>, মূল্যায়ন এই লেখা দেখেই হবে। ভালো ফল পেতে ফোন মুখের কাছে রেখে শান্ত জায়গায় একটু ধীরে বলুন। এরপরও ভুল বেশি হলে বক্সে চাপ দিয়ে কীবোর্ডের 🎤 মাইক বাটনে বলুন, ওটা সাধারণত আরও ভালো লেখে।</p>':''));
+  html+='<div class="tools">'+(canMic?'<button class="btn mic" id="mic">'+(recM?'🎙 রেকর্ড শুরু করুন':'বলা শুরু করুন')+'</button>':'')+'<button class="btn ghost" id="rep">প্রশ্ন আবার শুনুন</button></div><div class="partial" id="partial"></div><div id="recs" class="recs"></div><textarea id="ans" rows="'+(cue?7:4)+'" placeholder="'+(recM?'(ঐচ্ছিক) উত্তর টাইপ করুন':sttOK()?'আপনি যা বলবেন তা এখানে লেখা হবে। ভুল হলে চাপ দিয়ে ঠিক করুন।':'উত্তর জোরে বলুন এবং এখানে লিখুন (English)')+'"></textarea><div class="wc"><span id="micst">'+(sttOK()?'':'কিবোর্ডের মাইক দিয়েও লিখতে পারেন')+'</span><span>শব্দ: <b id="wn">0</b></span></div><div class="actions"><button class="btn" id="nx">'+(i<SP.length-1?'পরের প্রশ্ন':'পরীক্ষা শেষ করুন')+'</button>'+(i<SP.length-1?'<button class="btn ghost" id="endS">এখানেই শেষ করুন</button>':'')+'</div></div>';
   app.innerHTML=html;app.scrollTop=0;
   const ta=$('ans');ta.value=A[i];$('wn').textContent=wcount(ta.value);
   ta.addEventListener('input',()=>{A[i]=ta.value;$('wn').textContent=wcount(ta.value);$('nums').children[i].classList.toggle('done',ta.value.trim()!=='')});
@@ -371,6 +371,10 @@ function speakExam(t,n){
   recIdx=i;showRecs();
   app.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{stopDict();store.set('ielts-smode',b.dataset.sm);A[i]=ta.value;step()});
   if($('acc')){$('acc').value=sttLang();$('acc').onchange=e=>{store.set('ielts-sttlang',e.target.value);if(sttOn){stopDict();setTimeout(()=>sttStart(ta,i),500)}}}
+  const endNow=()=>{A[i]=ta.value;stopAudio();stopDict();setTimeout(()=>{A[i]=ta.value;finishS(T,SP,A,n,sttDur.slice())},sttOn?700:0)};
+  const twoTap=(btn,lbl)=>()=>{if(!btn.dataset.c){btn.dataset.c=1;btn.textContent='নিশ্চিত? আবার চাপুন';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.c;btn.textContent=lbl}},4000);return}delete btn.dataset.c;btn.textContent=lbl;endNow()};
+  const es=$('endS');if(es)es.onclick=twoTap(es,'এখানেই শেষ করুন');
+  const sb=$('submit');if(sb){sb.hidden=false;sb.textContent='জমা দিন';delete sb.dataset.c;cur.submit=twoTap(sb,'জমা দিন')}
   $('nx').onclick=()=>{A[i]=ta.value;stopAudio();stopDict();setTimeout(()=>{A[i]=ta.value;if(i<SP.length-1){i++;step()}else finishS(T,SP,A,n,sttDur.slice())},sttOn?700:0)};
   const me=i;
   if(cue){const talk=()=>{if(i!==me)return;$('ph').textContent='এখন বলুন: ১ থেকে ২ মিনিট';say([{text:'All right? Remember, you have one to two minutes for this, so don\'t worry if I stop you. Please start speaking now.',voice:'airy'}]).then(()=>{if(i===me)capture(ta,me)});startTimer(120,()=>{if(i!==me)return;stopDict();$('ph').textContent='সময় শেষ। পরের প্রশ্নে যান।';say([{text:'Thank you.',voice:'airy'}])},30)};
@@ -445,7 +449,7 @@ function finishS(T,SP,A,n,D){
  D=D||SP.map(()=>0);stopTimer();stopAudio();stopDict();awake(false);$('submit').hidden=false;cur={mod:'S'};setMod('Speaking · Test '+n);$('exit').hidden=true;$('nav').hidden=true;view='result';
  const SB=sBand(SP,A,D);addHist('S',n,SB?SB.ov:null,words(A.join(' ')).length+' শব্দ বলেছেন');
  const para=s=>String(s||'').split(/\n+/).map(p=>'<p>'+esc(p)+'</p>').join('');
- app.innerHTML='<div class="res"><h2>Speaking শেষ</h2><p class="lead">আপনার উত্তরের বিশ্লেষণ, তারপর নমুনা উত্তর।</p>'+sBandHtml(SB)+analyse(SP,A,D)+
+ app.innerHTML='<div class="res"><h2>Speaking শেষ</h2><p class="lead">আপনার উত্তরের বিশ্লেষণ, তারপর নমুনা উত্তর।</p>'+(A.filter(a=>a.trim()).length<SP.length?'<p class="note">'+SP.length+'টা প্রশ্নের মধ্যে '+A.filter(a=>a.trim()).length+'টার উত্তর দিয়েছেন। বাকিগুলো ফাঁকা ধরে ব্যান্ড হিসাব হয়েছে, তাই পুরো পরীক্ষা দিলে ব্যান্ড বেশি আসতে পারে।</p>':'')+sBandHtml(SB)+analyse(SP,A,D)+
  '<h3 class="bn" style="margin-top:22px">নিজে যাচাই করুন</h3>'+checklist(CKS,'cks-'+n)+
  '<details open><summary>Part 2-এর নমুনা উত্তর (Band 8)</summary><div class="tr">'+para(T.part2.model)+'</div></details>'+
  (T.part3model&&T.part3model.length?'<details><summary>Part 3-এর নমুনা উত্তর</summary><div class="tr">'+T.part3model.map((x,k)=>'<p><b>'+esc(T.part3[k]||'')+'</b></p><p>'+esc(x)+'</p>').join('')+'</div></details>':'')+

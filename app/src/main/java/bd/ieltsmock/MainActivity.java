@@ -45,6 +45,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private final List<Voice> voices = new ArrayList<>();
     private final List<Voice> male = new ArrayList<>(), female = new ArrayList<>();
     private SpeechRecognizer stt;
+    private String lastPartial = "";
     private volatile String sttLang = "en-IN";
     private PermissionRequest pendingWebPerm;
     private static final int REQ_MIC_WEB = 7702;
@@ -320,14 +321,18 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 @Override public void onEvent(int t, Bundle b) { }
                 @Override public void onPartialResults(Bundle b) {
                     ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if (r != null && !r.isEmpty()) js("__sttPartial", r.get(0), null);
+                    if (r != null && !r.isEmpty() && r.get(0) != null && !r.get(0).trim().isEmpty()) { lastPartial = r.get(0); js("__sttPartial", r.get(0), null); }
                 }
                 @Override public void onResults(Bundle b) {
                     ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if (r != null && !r.isEmpty()) js("__sttFinal", r.get(0), null);
+                    String best = (r != null && !r.isEmpty() && r.get(0) != null && !r.get(0).trim().isEmpty()) ? r.get(0) : lastPartial;
+                    lastPartial = "";
+                    if (best != null && !best.trim().isEmpty()) js("__sttFinal", best, null);
                     restart();
                 }
                 @Override public void onError(int e) {
+                    if (lastPartial != null && !lastPartial.trim().isEmpty()) { js("__sttFinal", lastPartial, null); lastPartial = ""; }
+                    if (e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || e == SpeechRecognizer.ERROR_CLIENT) { try { stt.destroy(); } catch (Exception ignored) { } stt = null; }
                     if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { listening = false; js("__sttState", "idle", "denied"); return; }
                     if (e == SpeechRecognizer.ERROR_NETWORK || e == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) { listening = false; js("__sttState", "idle", "network"); return; }
                     restart();
@@ -339,6 +344,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, sttLang);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, sttLang);
         i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false);
+        i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 15000L);
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
         try { stt.startListening(i); } catch (Exception ex) { listening = false; js("__sttState", "idle", "error"); }
@@ -346,12 +355,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void restart() {
         if (!listening) { js("__sttState", "idle", "stopped"); return; }
-        web.postDelayed(this::listenOnce, 250);
+        web.postDelayed(this::listenOnce, 100);
     }
 
     private void stopListening() {
         listening = false;
-        try { if (stt != null) stt.stopListening(); } catch (Exception ignored) { }
+        if (lastPartial != null && !lastPartial.trim().isEmpty()) {
+            js("__sttFinal", lastPartial, null); lastPartial = "";
+            try { if (stt != null) stt.cancel(); } catch (Exception ignored) { }
+        } else {
+            try { if (stt != null) stt.stopListening(); } catch (Exception ignored) { }
+        }
         js("__sttState", "idle", "stopped");
     }
 
