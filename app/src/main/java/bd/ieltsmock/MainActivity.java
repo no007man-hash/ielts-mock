@@ -19,6 +19,8 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebChromeClient;
+import android.webkit.PermissionRequest;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import org.json.JSONArray;
@@ -43,6 +45,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private final List<Voice> voices = new ArrayList<>();
     private final List<Voice> male = new ArrayList<>(), female = new ArrayList<>();
     private SpeechRecognizer stt;
+    private volatile String sttLang = "en-IN";
+    private PermissionRequest pendingWebPerm;
+    private static final int REQ_MIC_WEB = 7702;
     private volatile boolean listening = false;
     private static final int REQ_MIC = 7;
     private static final float[] PITCH = {1.0f, 1.18f, 0.86f, 1.06f};
@@ -57,6 +62,22 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
         s.setTextZoom(100);
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest req) {
+                runOnUiThread(() -> {
+                    boolean audio = false;
+                    for (String r : req.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) audio = true;
+                    if (!audio) { req.deny(); return; }
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        req.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                    } else {
+                        pendingWebPerm = req;
+                        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC_WEB);
+                    }
+                });
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
@@ -249,6 +270,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         @JavascriptInterface public String getItem(String k) { return prefs().getString(k, null); }
         @JavascriptInterface public void setItem(String k, String v) { prefs().edit().putString(k, v).apply(); }
         @JavascriptInterface public boolean sttAvailable() { return SpeechRecognizer.isRecognitionAvailable(MainActivity.this); }
+        @JavascriptInterface public void sttSetLang(String l) { if (l != null && l.matches("en-(IN|GB|US)")) sttLang = l; }
         @JavascriptInterface public void sttStart() { runOnUiThread(MainActivity.this::startListening); }
         @JavascriptInterface public void sttStop() { runOnUiThread(MainActivity.this::stopListening); }
         @JavascriptInterface public void stop() { try { tts.stop(); } catch (Exception ignored) { } }
@@ -314,7 +336,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-GB");
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, sttLang);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, sttLang);
         i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
@@ -338,6 +361,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (code == REQ_MIC) {
             if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) startListening();
             else js("__sttState", "idle", "denied");
+        }
+        if (code == REQ_MIC_WEB && pendingWebPerm != null) {
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) pendingWebPerm.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+            else pendingWebPerm.deny();
+            pendingWebPerm = null;
         }
     }
 

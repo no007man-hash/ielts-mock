@@ -227,6 +227,11 @@ summary{cursor:pointer;font-weight:600;font-family:"Hind Siliguri";min-height:30
 .mcard{border:1px solid var(--line,#ddd);border-radius:14px;padding:14px;margin-bottom:12px}.mh{font-size:13px;font-weight:600}.mh span{font-weight:400;opacity:.65;margin-left:6px}.mq{margin:8px 0;font-size:16px}.mo{font-size:14px;opacity:.85;margin-bottom:6px}.ma{display:flex;flex-direction:column;gap:6px;margin-top:8px}.ma .n{color:#c0392b}.ma .y{color:#127a3e}.ma .btn{align-self:flex-start;margin-top:6px}
 .wfb{list-style:none;padding:0;margin:6px 0 14px}.wfb li{padding:6px 0;line-height:1.6;border-bottom:1px dashed rgba(127,127,127,.25)}.wfb .ok{color:#127a3e}.wfb .warn{color:#9a5b00}
 
+.smode{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 4px}
+.seg{display:inline-flex;border:1px solid var(--line,#ccc);border-radius:999px;overflow:hidden}.seg button{border:0;background:none;color:inherit;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}.seg button.on{background:var(--ink,#1d1d1f);color:#fff}
+.acc{font-size:14px;display:flex;gap:6px;align-items:center}.acc select{font:inherit;font-size:14px;padding:6px 8px;border-radius:10px;border:1px solid var(--line,#ccc);background:var(--card,#fff);color:inherit}
+.smh{margin:6px 0 0}.recs{display:flex;flex-direction:column;gap:6px;margin:8px 0}.recrow{display:flex;flex-direction:column;gap:4px;font-size:13px}.recrow audio,.recq audio{width:100%;max-width:420px}.recq{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+
 body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 </style>
 <script>(function(){var w=/^https?:/.test(location.protocol),L=[["t1.js", "439124c0"], ["t2.js", "7c427b48"], ["t3.js", "8d13aaec"], ["t4.js", "d5215a7a"], ["t5.js", "101a3d4c"], ["t6.js", "bdff2f73"], ["t7.js", "5aec5a50"], ["t8.js", "4ca6b640"], ["t9.js", "7a34451a"], ["t10.js", "b7326115"], ["t11.js", "e1a1e6f7"], ["t12.js", "d185b5a7"], ["t13.js", "01ca12e6"], ["t14.js", "e31d9379"], ["t15.js", "9356dc3b"], ["t16.js", "1b3c08cf"], ["t17.js", "27278bdc"], ["t18.js", "489e60e0"], ["t19.js", "1050141b"], ["t20.js", "e2cce272"], ["t21.js", "184d1613"], ["t22.js", "3af1117a"], ["t23.js", "836c57d7"], ["t24.js", "df1fa954"], ["t25.js", "9bce83e8"], ["t26.js", "566d40d5"], ["t27.js", "705289c6"], ["t28.js", "853fddbb"], ["t29.js", "caf9dae0"], ["t30.js", "cc10072c"]];for(var i=0;i<L.length;i++)document.write('<script src="tests/'+L[i][0]+(w?'?v='+L[i][1]:'')+'"><\/script>');})();</script>
@@ -427,22 +432,34 @@ const WSR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
 let wsr=null,wsrWant=false;
 const STT=(NATIVE&&NATIVE.sttAvailable)?NATIVE:(WSR?{
  sttAvailable:()=>true,
- sttStart(){wsrWant=true;const go=()=>{try{wsr=new WSR();wsr.lang='en-GB';wsr.continuous=true;wsr.interimResults=true;
+ sttStart(){wsrWant=true;const go=()=>{try{wsr=new WSR();wsr.lang=sttLang();wsr.continuous=true;wsr.interimResults=true;
   wsr.onstart=()=>window.__sttState('listening','');
   wsr.onresult=e=>{let inter='';for(let k=e.resultIndex;k<e.results.length;k++){const r=e.results[k];if(r.isFinal)window.__sttFinal(r[0].transcript.trim());else inter+=r[0].transcript}if(inter)window.__sttPartial(inter)};
   wsr.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){wsrWant=false;window.__sttState('idle','denied')}else if(e.error==='network'){wsrWant=false;window.__sttState('idle','network')}};
   wsr.onend=()=>{if(wsrWant)setTimeout(go,250);else window.__sttState('idle','stopped')};
   wsr.start()}catch(err){wsrWant=false;window.__sttState('idle','unavailable')}};go()},
  sttStop(){wsrWant=false;try{wsr&&wsr.stop()}catch(e){}}}:null);
+const sttLang=()=>store.get('ielts-sttlang','en-IN');
+const sMode=()=>store.get('ielts-smode','text');
+const RECOK=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+let rec=null,recOn=false,recIdx=-1,RECS=[];
+function startRec(idx){if(!RECOK||recOn)return;stopAudio();recIdx=idx;
+ navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{let chunks=[];try{rec=new MediaRecorder(st)}catch(e){st.getTracks().forEach(t=>t.stop());return}
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());const dur=Date.now()-rec._t0;if(chunks.length){const b=new Blob(chunks,{type:rec.mimeType||'audio/webm'});(RECS[recIdx]=RECS[recIdx]||[]).push({url:URL.createObjectURL(b),dur})}recOn=false;micUI();showRecs()};
+  rec._t0=Date.now();rec.start();recOn=true;micUI()}).catch(()=>{recOn=false;micUI();const p=$('partial');if(p)p.textContent=NATIVE?'মাইক্রোফোনের অনুমতি দেওয়া হয়নি। ফোনের Settings → Apps → IELTS Mock → Permissions থেকে Microphone চালু করুন।':'মাইক্রোফোনের অনুমতি দেওয়া হয়নি। ব্রাউজারের ঠিকানার পাশের আইকন থেকে Microphone চালু করুন।'})}
+function stopRec(){if(rec&&recOn){try{rec.stop()}catch(e){}}}
+function showRecs(){const box=$('recs');if(!box)return;const L=RECS[recIdx]||[];box.innerHTML=L.map((r,k)=>'<div class="recrow"><span>রেকর্ড '+(k+1)+' · '+Math.round(r.dur/1000)+' সেকেন্ড</span><audio controls preload="metadata" src="'+r.url+'"></audio></div>').join('')}
+function capture(ta,idx){if(sMode()==='rec'&&RECOK)startRec(idx);else sttStart(ta,idx)}
 let sttOn=false,sttTA=null,sttT0=0,sttDur=null,sttIdx=-1;
 const sttOK=()=>{try{return !!STT&&STT.sttAvailable()}catch(e){return false}};
-function micUI(){const m=$('mic');if(m){m.classList.toggle('on',sttOn);m.textContent=sttOn?'থামান':'বলা শুরু করুন'}const st=$('micst');if(st)st.textContent=sttOn?'শুনছি… ইংরেজিতে বলুন':''}
+function micUI(){const r=sMode()==='rec'&&RECOK,on=r?recOn:sttOn,m=$('mic');if(m){m.classList.toggle('on',on);m.textContent=on?(r?'রেকর্ড থামান':'থামান'):(r?'🎙 রেকর্ড শুরু করুন':'বলা শুরু করুন')}const st=$('micst');if(st)st.textContent=on?(r?'রেকর্ড হচ্ছে… ইংরেজিতে বলুন':'শুনছি… ইংরেজিতে বলুন'):''}
 window.__sttPartial=t=>{const p=$('partial');if(p)p.textContent=t};
 window.__sttFinal=t=>{if(sttTA&&t){sttTA.value=(sttTA.value.trim()+' '+t).trim();sttTA.dispatchEvent(new Event('input'))}const p=$('partial');if(p)p.textContent=''};
 window.__sttState=(st,why)=>{const was=sttOn;sttOn=st==='listening';if(sttOn&&!was)sttT0=Date.now();if(!sttOn&&was&&sttDur&&sttIdx>=0)sttDur[sttIdx]+=Date.now()-sttT0;micUI();
  const p=$('partial');if(!sttOn&&p){p.textContent=why==='denied'?(NATIVE?'মাইক্রোফোনের অনুমতি দেওয়া হয়নি। ফোনের Settings → Apps → IELTS Mock → Permissions থেকে Microphone চালু করুন।':'মাইক্রোফোনের অনুমতি দেওয়া হয়নি। ব্রাউজারের ঠিকানার পাশের তালা আইকন থেকে Microphone চালু করুন।'):why==='network'?'কথা চিনতে ইন্টারনেট লাগছে। ইন্টারনেট চালু করে আবার চেষ্টা করুন।':why==='unavailable'?'এখানে কথা চেনার ব্যবস্থা নেই, টাইপ করুন।':''}};
-function sttStart(ta,idx){if(!sttOK())return;sttTA=ta;sttIdx=idx;stopAudio();try{STT.sttStart()}catch(e){}}
-function stopDict(){if(STT&&sttOn){try{STT.sttStop()}catch(e){}}else if(STT&&!NATIVE){wsrWant=false;try{wsr&&wsr.stop()}catch(e){}}}
+function sttStart(ta,idx){if(!sttOK())return;sttTA=ta;sttIdx=idx;stopAudio();try{if(NATIVE&&NATIVE.sttSetLang)NATIVE.sttSetLang(sttLang())}catch(e){}try{STT.sttStart()}catch(e){}}
+function stopDict(){stopRec();if(STT&&sttOn){try{STT.sttStop()}catch(e){}}else if(STT&&!NATIVE){wsrWant=false;try{wsr&&wsr.stop()}catch(e){}}}
 
 /* ---------- home & module pages ---------- */
 const IC={L:'<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>',R:'<path d="M2 5h7a3 3 0 013 3v12a2 2 0 00-2-2H2zM22 5h-7a3 3 0 00-3 3v12a2 2 0 012-2h8z"/>',W:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',S:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 17v4"/>'};
@@ -690,7 +707,7 @@ function speakExam(t,n){
  SP.push({p:2,q:String(T.part2.cue),pts:(T.part2.points||[]).map(String),end:String(T.part2.end||''),intro:"Now, I'm going to give you a topic, and I'd like you to talk about it for one to two minutes. Before you talk, you'll have one minute to think about what you're going to say. You can make some notes if you wish."});
  if(T.part2.followup)SP.push({p:2,q:String(T.part2.followup),intro:''});
  T.part3.forEach((q,j)=>SP.push({p:3,q:String(q),intro:j===0?"We've been talking about "+String(T.part2.cue).replace(/^Describe\s*/i,'').replace(/\.$/,'')+". I'd like to discuss with you one or two more general questions related to this.":''}));
- const A=SP.map(()=>''),N={notes:''};let i=0;sttDur=SP.map(()=>0);
+ const A=SP.map(()=>''),N={notes:''};let i=0;sttDur=SP.map(()=>0);RECS=[];
  navNums(SP.map((_,k)=>String(k+1)),()=>{});$('submit').hidden=true;awake(true);
  const step=()=>{
   stopTimer();stopAudio();const s=SP[i];
@@ -698,7 +715,10 @@ function speakExam(t,n){
   const cue=s.p===2&&s.pts;
   let html='<div class="sp"><p class="note">Part '+s.p+' · প্রশ্ন '+(i+1)+'/'+SP.length+'</p><div class="exam"><div class="av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></div><div><div class="pl">পরীক্ষক</div><div class="qt">'+esc(cue?'Here is your topic.':s.q)+'</div></div></div>';
   if(cue)html+='<div class="cue"><b>'+esc(s.q)+'</b><p style="margin:6px 0 0">You should say:</p><ul>'+s.pts.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p style="margin:0">'+esc(s.end)+'</p></div><div id="ph" class="phase">প্রস্তুতির সময়: ১ মিনিট। নোট লিখুন।</div><textarea id="notes" rows="3" style="margin-top:10px" placeholder="নোট (ঐচ্ছিক)"></textarea>';
-  html+='<div class="tools">'+(sttOK()?'<button class="btn mic" id="mic">বলা শুরু করুন</button>':'')+'<button class="btn ghost" id="rep">প্রশ্ন আবার শুনুন</button></div><div class="partial" id="partial"></div><textarea id="ans" rows="'+(cue?7:4)+'" placeholder="'+(sttOK()?'আপনি যা বলবেন তা এখানে লেখা হবে। দরকার হলে ঠিক করে নিতে পারেন।':'উত্তর জোরে বলুন এবং এখানে লিখুন (English)')+'"></textarea><div class="wc"><span id="micst">'+(sttOK()?'':'কিবোর্ডের মাইক দিয়েও লিখতে পারেন')+'</span><span>শব্দ: <b id="wn">0</b></span></div><div class="actions"><button class="btn" id="nx">'+(i<SP.length-1?'পরের প্রশ্ন':'পরীক্ষা শেষ করুন')+'</button></div></div>';
+  const recM=sMode()==='rec'&&RECOK,canMic=recM||sttOK();
+  html+='<div class="smode">'+(RECOK&&sttOK()?'<div class="seg"><button data-sm="text" class="'+(recM?'':'on')+'">✍ কথা থেকে লেখা</button><button data-sm="rec" class="'+(recM?'on':'')+'">🎙 রেকর্ড করে শুনুন</button></div>':'')+(!recM&&sttOK()?'<label class="acc">উচ্চারণ <select id="acc"><option value="en-IN">দক্ষিণ এশীয় (বাংলাদেশ/ভারত)</option><option value="en-GB">ব্রিটিশ</option><option value="en-US">আমেরিকান</option></select></label>':'')+'</div>'+
+  (recM?'<p class="note smh">এই মোডে আপনার কণ্ঠ রেকর্ড হবে, লেখা হবে না। রেকর্ড থামিয়ে শুনে নিজের উচ্চারণ ও সাবলীলতা যাচাই করুন। চাইলে নিচে উত্তর টাইপ করতে পারেন।</p>':(sttOK()?'<p class="note smh">ফোন কথা শুনে লিখবে। <b>কোনো শব্দ ভুল লিখলে নিচের বক্সে চাপ দিয়ে নিজে ঠিক করে দিন</b>, মূল্যায়ন এই লেখা দেখেই হবে।</p>':''));
+  html+='<div class="tools">'+(canMic?'<button class="btn mic" id="mic">'+(recM?'🎙 রেকর্ড শুরু করুন':'বলা শুরু করুন')+'</button>':'')+'<button class="btn ghost" id="rep">প্রশ্ন আবার শুনুন</button></div><div class="partial" id="partial"></div><div id="recs" class="recs"></div><textarea id="ans" rows="'+(cue?7:4)+'" placeholder="'+(recM?'(ঐচ্ছিক) উত্তর টাইপ করুন':sttOK()?'আপনি যা বলবেন তা এখানে লেখা হবে। ভুল হলে চাপ দিয়ে ঠিক করুন।':'উত্তর জোরে বলুন এবং এখানে লিখুন (English)')+'"></textarea><div class="wc"><span id="micst">'+(sttOK()?'':'কিবোর্ডের মাইক দিয়েও লিখতে পারেন')+'</span><span>শব্দ: <b id="wn">0</b></span></div><div class="actions"><button class="btn" id="nx">'+(i<SP.length-1?'পরের প্রশ্ন':'পরীক্ষা শেষ করুন')+'</button></div></div>';
   app.innerHTML=html;app.scrollTop=0;
   const ta=$('ans');ta.value=A[i];$('wn').textContent=wcount(ta.value);
   ta.addEventListener('input',()=>{A[i]=ta.value;$('wn').textContent=wcount(ta.value);$('nums').children[i].classList.toggle('done',ta.value.trim()!=='')});
@@ -706,12 +726,15 @@ function speakExam(t,n){
   const qline=cue?s.q+'. You should say: '+s.pts.join('; ')+'; '+s.end:s.q;
   const lines=[];if(s.intro)lines.push({text:s.intro,voice:'airy'});lines.push({text:qline,voice:'airy'});
   $('rep').onclick=()=>{stopDict();stopAudio();say([{text:qline,voice:'airy'}])};
-  if($('mic'))$('mic').onclick=()=>{if(sttOn)stopDict();else sttStart(ta,i)};
+  if($('mic'))$('mic').onclick=()=>{if(sttOn||recOn)stopDict();else capture(ta,i)};
+  recIdx=i;showRecs();
+  app.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{stopDict();store.set('ielts-smode',b.dataset.sm);A[i]=ta.value;step()});
+  if($('acc')){$('acc').value=sttLang();$('acc').onchange=e=>{store.set('ielts-sttlang',e.target.value);if(sttOn){stopDict();setTimeout(()=>sttStart(ta,i),500)}}}
   $('nx').onclick=()=>{A[i]=ta.value;stopAudio();stopDict();setTimeout(()=>{A[i]=ta.value;if(i<SP.length-1){i++;step()}else finishS(T,SP,A,n,sttDur.slice())},sttOn?700:0)};
   const me=i;
-  if(cue){const talk=()=>{if(i!==me)return;$('ph').textContent='এখন বলুন: ১ থেকে ২ মিনিট';say([{text:'All right? Remember, you have one to two minutes for this, so don\'t worry if I stop you. Please start speaking now.',voice:'airy'}]).then(()=>{if(i===me)sttStart(ta,me)});startTimer(120,()=>{if(i!==me)return;stopDict();$('ph').textContent='সময় শেষ। পরের প্রশ্নে যান।';say([{text:'Thank you.',voice:'airy'}])},30)};
+  if(cue){const talk=()=>{if(i!==me)return;$('ph').textContent='এখন বলুন: ১ থেকে ২ মিনিট';say([{text:'All right? Remember, you have one to two minutes for this, so don\'t worry if I stop you. Please start speaking now.',voice:'airy'}]).then(()=>{if(i===me)capture(ta,me)});startTimer(120,()=>{if(i!==me)return;stopDict();$('ph').textContent='সময় শেষ। পরের প্রশ্নে যান।';say([{text:'Thank you.',voice:'airy'}])},30)};
    say(lines).then(()=>{if(i===me)startTimer(60,talk,15)})}
-  else say(lines).then(r=>{if(i===me&&r!=='stopped')sttStart(ta,me)});
+  else say(lines).then(r=>{if(i===me&&r!=='stopped')capture(ta,me)});
  };
  step();
 }
@@ -750,7 +773,7 @@ function analyse(SP,A,D){
  return '<div class="crit">'+box('মোট শব্দ',total)+box('Part 2 শব্দ',p2w)+(p2s?box('Part 2 সময়',Math.floor(p2s/60)+':'+String(p2s%60).padStart(2,'0')):'')+(wpm?box('গতি (শব্দ/মিনিট)',wpm):'')+box('linking words',usedL.length)+box('ভিন্ন শব্দ',uniq.size)+'</div>'+
   (usedL.length?'<p class="note">যে linking words বলেছেন: '+usedL.map(esc).join(', ')+'</p>':'')+
   (longW.length?'<p class="note">লম্বা/উন্নত শব্দ: '+longW.slice(0,15).map(esc).join(', ')+'</p>':'')+
-  '<h3 class="bn">কী উন্নত করবেন</h3><ul class="fb">'+tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><p class="note">এই মূল্যায়ন অ্যাপ নিজে করে, শুধু দৈর্ঘ্য, গতি আর শব্দ দেখে। উচ্চারণ বা ব্যাকরণের নির্ভুলতা এটা যাচাই করতে পারে না।</p>';
+  '<h3 class="bn">কী উন্নত করবেন</h3><ul class="fb">'+tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><p class="note">এই মূল্যায়ন অ্যাপ নিজে করে, শুধু দৈর্ঘ্য, গতি আর শব্দ দেখে। উচ্চারণ বা ব্যাকরণের নির্ভুলতা এটা যাচাই করতে পারে না। ফোনের কথা-থেকে-লেখা মাঝে মাঝে শব্দ ভুল শোনে; লেখায় ভুল দেখলে সেটা সবসময় আপনার ভুল নয়।</p>';
 }
 function finishS(T,SP,A,n,D){
  D=D||SP.map(()=>0);stopTimer();stopAudio();stopDict();awake(false);$('submit').hidden=false;cur={mod:'S'};setMod('Speaking · Test '+n);$('exit').hidden=true;$('nav').hidden=true;view='result';
@@ -761,6 +784,7 @@ function finishS(T,SP,A,n,D){
  '<details open><summary>Part 2-এর নমুনা উত্তর (Band 8)</summary><div class="tr">'+para(T.part2.model)+'</div></details>'+
  (T.part3model&&T.part3model.length?'<details><summary>Part 3-এর নমুনা উত্তর</summary><div class="tr">'+T.part3model.map((x,k)=>'<p><b>'+esc(T.part3[k]||'')+'</b></p><p>'+esc(x)+'</p>').join('')+'</div></details>':'')+
  (T.vocab&&T.vocab.length?'<h3 class="bn" style="margin-top:22px">এই টপিকের দরকারি শব্দ</h3><div class="optlist">'+T.vocab.map(v=>'<div>'+esc(v)+'</div>').join('')+'</div>':'')+
+ (RECS.some(x=>x&&x.length)?'<h3 class="bn" style="margin-top:22px">আপনার রেকর্ডিং</h3><p class="note">নিজের উত্তর শুনে দেখুন: উচ্চারণ পরিষ্কার কিনা, বেশি থামছেন কিনা, "um/uh" কতবার বলছেন। রেকর্ডিং অ্যাপ বন্ধ করলে মুছে যাবে।</p>'+SP.map((s,k)=>(RECS[k]||[]).length?'<div class="recq"><b>'+esc(s.q)+'</b>'+RECS[k].map(r=>'<audio controls preload="metadata" src="'+r.url+'"></audio>').join('')+'</div>':'').join(''):'')+
  '<details><summary>আপনার উত্তরগুলো</summary><div class="tr" style="white-space:pre-wrap">'+esc(SP.map((s,k)=>s.q+'\n→ '+(A[k].trim()||'—')).join('\n\n'))+'</div></details><div class="actions"><button class="btn" id="ag">আবার দিন</button><button class="btn ghost" id="cp">উত্তর কপি করুন</button><button class="btn ghost" id="all">সব টেস্ট</button></div></div>';
  bindChecks();$('all').onclick=()=>modPage('S');$('ag').onclick=()=>intro('S',n);
  $('cp').onclick=()=>{const t=SP.map((s,k)=>'Q: '+s.q+'\nA: '+(A[k].trim()||'-')).join('\n\n');const ok=()=>$('cp').textContent='কপি হয়েছে';try{navigator.clipboard.writeText(t).then(ok).catch(()=>fallbackCopy(t,ok))}catch(e){fallbackCopy(t,ok)}};app.scrollTop=0;
