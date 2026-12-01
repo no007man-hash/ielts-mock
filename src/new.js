@@ -96,13 +96,24 @@ const svgI=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const INFO={L:'৪ পার্ট · ৪০ প্রশ্ন · প্রায় ৩০ মিনিট',R:'৩ প্যাসেজ · ৪০ প্রশ্ন · ৬০ মিনিট',W:'Task 1 + Task 2 · ৬০ মিনিট',S:'৩ পার্ট · ১১–১৪ মিনিট'};
 const cnt=m=>Object.keys(TESTS[m]||{}).length;
 let view='home';
+function about(){
+ resetShell();setMod('');view='about';window.scrollTo(0,0);
+ app.innerHTML='<div class="wrap home about"><h1 class="bn">অ্যাপ সম্পর্কে</h1>'+
+ '<div class="rules"><b>IELTS মক টেস্ট</b><ul><li>ডেভেলপার: <b>Md. Al Noman</b></li><li>টেস্ট: Listening, Reading, Writing ও Speaking, প্রতিটিতে '+cnt('L')+'টি</li><li>সর্বশেষ আপডেট: __BUILD__</li></ul></div>'+
+ '<div class="rules"><b>কপিরাইট</b><p>© 2026 Md. Al Noman। সর্বস্বত্ব সংরক্ষিত। এই অ্যাপের প্রশ্ন, প্যাসেজ, অডিও ও অন্যান্য কনটেন্ট অনুমতি ছাড়া কপি করে বিক্রি বা অন্য কোথাও প্রকাশ করা যাবে না। ব্যক্তিগত প্র্যাকটিসের জন্য বিনামূল্যে ব্যবহার ও শেয়ার করা যাবে।</p></div>'+
+ '<div class="rules"><b>দাবিত্যাগ (Disclaimer)</b><p>এটি একটি স্বাধীন প্র্যাকটিস অ্যাপ। IELTS, British Council, IDP বা Cambridge University Press &amp; Assessment-এর সাথে এর কোনো সম্পর্ক নেই এবং এটি তাদের দ্বারা অনুমোদিত নয়। IELTS নামটি এই প্রতিষ্ঠানগুলোর নিবন্ধিত ট্রেডমার্ক। সব প্রশ্ন নতুন করে লেখা; আসল পরীক্ষা বা Cambridge বইয়ের প্রশ্ন নয়। ব্যান্ড স্কোর আনুমানিক।</p></div>'+
+ '<div class="rules"><b>কৃতজ্ঞতা</b><p>Listening-এর ভয়েস তৈরি হয়েছে Kokoro TTS দিয়ে (Apache 2.0 লাইসেন্স)।</p></div>'+
+ '<p style="text-align:center;margin-top:22px"><button class="btn" id="aback">← হোমে ফিরুন</button></p></div>';
+ $('aback').onclick=home;
+}
 function home(){
  resetShell();setMod('');view='home';
  const h=store.get('ielts-hist',[]);
- app.innerHTML='<div class="wrap home"><h1 class="bn">IELTS মক টেস্ট</h1><p class="lead">Cambridge IELTS-এর ফরম্যাটে পূর্ণ মক টেস্ট। আসল কম্পিউটার-ভিত্তিক পরীক্ষার মতো টাইমার, প্রশ্ন নেভিগেটর আর অটো মার্কিং। ইন্টারনেট ছাড়াই চলে।</p><div class="cards">'+
+ app.innerHTML='<div class="wrap home"><h1 class="bn">IELTS মক টেস্ট</h1><p class="lead">Cambridge IELTS-এর ফরম্যাটে পূর্ণ মক টেস্ট। আসল কম্পিউটার-ভিত্তিক পরীক্ষার মতো টাইমার, প্রশ্ন নেভিগেটর আর অটো মার্কিং। ইন্টারনেট ছাড়াও চলে, তবে Listening-এর রেকর্ড করা ভয়েসের জন্য ইন্টারনেট লাগে।</p><div class="cards">'+
  'LRWS'.split('').map(k=>'<button class="card" data-m="'+k+'"><div class="ic">'+svgI(k)+'</div><h3>'+MODN[k]+'</h3><span>'+INFO[k]+'</span><b class="go">'+cnt(k)+'টি টেস্ট →</b></button>').join('')+
  '</div><h2 class="bn">আপনার আগের ফলাফল</h2><div class="hist">'+(h.length?h.slice(0,15).map(x=>'<div class="row"><div><b>'+esc(MODN[x.m]||x.m)+' · Test '+esc(x.n)+'</b> <span class="note">'+esc(x.detail||'')+'</span></div><div class="d note">'+esc(new Date(x.d).toLocaleString('bn-BD',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'</div><div class="band">'+esc(x.band==null?'–':fx(x.band))+'</div></div>').join(''):'<div class="empty">এখনো কোনো টেস্ট দেননি। প্রথম টেস্টের পর ব্যান্ড এখানে জমা থাকবে।</div>')+
- '</div><div class="rules"><b>মনে রাখুন</b><ul><li>প্রশ্নগুলো Cambridge-এর ফরম্যাট আর কঠিনতা মেনে লেখা নতুন টেস্ট, বইয়ের প্রশ্ন নয়।</li><li>Listening ও Reading-এর ব্যান্ড ৪০ প্রশ্নের প্রচলিত রূপান্তর তালিকা থেকে আনুমানিক।</li><li>Writing ও Speaking-এ নমুনা উত্তর আর নিজে যাচাই করার চেকলিস্ট পাবেন।</li></ul></div></div>';
+ '</div><div class="rules"><b>মনে রাখুন</b><ul><li>প্রশ্নগুলো Cambridge-এর ফরম্যাট আর কঠিনতা মেনে লেখা নতুন টেস্ট, বইয়ের প্রশ্ন নয়।</li><li>Listening ও Reading-এর ব্যান্ড ৪০ প্রশ্নের প্রচলিত রূপান্তর তালিকা থেকে আনুমানিক।</li><li>Writing ও Speaking-এ নমুনা উত্তর আর নিজে যাচাই করার চেকলিস্ট পাবেন।</li></ul></div><footer class="credit">© 2026 Md. Al Noman · সর্বস্বত্ব সংরক্ষিত<br><button class="linkbtn" id="about">অ্যাপ সম্পর্কে</button></footer></div>';
+ $('about').onclick=about;
  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>modPage(b.dataset.m));
 }
 function modPage(m){
@@ -127,7 +138,7 @@ function intro(m,n){
    $('sn').onclick=()=>{$('sndq').innerHTML=openHelp()+(m==='L'?'<button class="btn ghost" id="rd">পড়ে প্র্যাকটিস মোড</button>':'');bindHelp();if($('rd'))$('rd').onclick=()=>{cur.lmode='read';$('go').textContent='পড়ে প্র্যাকটিস শুরু করুন';$('rd').disabled=true}}};
  }
 }
-window.__back=()=>{if(view==='home')return 'exit';if(view==='mod'){home();return 'ok'}if(view==='intro'||view==='result'){modPage(cur.mod||'L');return 'ok'}$('exit').click();return 'ok'};
+window.__back=()=>{if(view==='home')return 'exit';if(view==='about'){home();return 'ok'}if(view==='mod'){home();return 'ok'}if(view==='intro'||view==='result'){modPage(cur.mod||'L');return 'ok'}$('exit').click();return 'ok'};
 
 /* ---------- listening ---------- */
 let curParts=[];

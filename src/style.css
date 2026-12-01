@@ -186,3 +186,7 @@ summary{cursor:pointer;font-weight:600;font-family:"Hind Siliguri";min-height:30
 .ctab td.num{text-align:right;font-variant-numeric:tabular-nums}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
 .legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;border-radius:2px}
+
+.credit{text-align:center;margin:30px 0 10px;font-family:"Hind Siliguri";font-size:14px;color:var(--muted,#666)}
+.linkbtn{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px;margin-top:4px}
+.about .rules p{margin:8px 0 0;line-height:1.7}

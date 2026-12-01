@@ -12,3 +12,6 @@ head='<!DOCTYPE html>\n<html lang="bn">\n<head>\n<meta charset="utf-8">\n<meta h
 open('app/src/main/assets/index.html','w').write(head+js+'\n</script>\n</body>\n</html>\n')
 open('/tmp/a.js','w').write(js)
 print('built with',len(tests),'test files')
+
+import datetime
+p='app/src/main/assets/index.html';h=open(p).read().replace('__BUILD__',datetime.date.today().strftime('%d-%m-%Y'));open(p,'w').write(h)
