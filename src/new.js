@@ -416,11 +416,36 @@ function analyse(SP,A,D){
   (longW.length?'<p class="note">লম্বা/উন্নত শব্দ: '+longW.slice(0,15).map(esc).join(', ')+'</p>':'')+
   '<h3 class="bn">কী উন্নত করবেন</h3><ul class="fb">'+tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><p class="note">এই মূল্যায়ন অ্যাপ নিজে করে, শুধু দৈর্ঘ্য, গতি আর শব্দ দেখে। উচ্চারণ বা ব্যাকরণের নির্ভুলতা এটা যাচাই করতে পারে না। ফোনের কথা-থেকে-লেখা মাঝে মাঝে শব্দ ভুল শোনে; লেখায় ভুল দেখলে সেটা সবসময় আপনার ভুল নয়।</p>';
 }
+function sBand(SP,A,D){
+ const all=A.join(' '),w=words(all),total=w.length;if(total<20)return null;
+ const low=' '+all.toLowerCase().replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ')+' ',has=x=>low.split(' '+x+' ').length-1;
+ const avg=p=>{const k=SP.map((x,i)=>x.p===p?words(A[i]).length:-1).filter(v=>v>=0);return k.length?k.reduce((a,b)=>a+b,0)/k.length:0};
+ const p1=avg(1),p3=avg(3),p2i=SP.findIndex(x=>x.pts),p2=p2i>=0?words(A[p2i]).length:0;
+ const lk=LINKS.filter(l=>low.includes(' '+l+' ')).length,fr=w.filter(x=>FILL.includes(x)).length/total;
+ let sw=0,sm=0;A.forEach((a,k)=>{if((D[k]||0)>8000){sw+=words(a).length;sm+=D[k]}});const wpm=sm>0?sw/(sm/60000):null;
+ let fc=4+(p1>=35?1:p1>=20?.5:0)+(p3>=60?1:p3>=35?.5:0)+(p2>=200?1:p2>=130?.5:0)+(lk>=10?1.5:lk>=6?1:lk>=3?.5:0)-(fr>.05?1:fr>.02?.5:0);
+ if(wpm){if(wpm<80)fc-=1;else if(wpm<100)fc-=.5;else if(wpm<=175&&fc>=7.5)fc+=.5}
+ const cw=w.filter(x=>!STOP.has(x)),U=new Set(cw).size,LW=new Set(w.filter(x=>x.length>=8)).size;
+ const cnt={};cw.filter(x=>x.length>3).forEach(x=>cnt[x]=(cnt[x]||0)+1);const rp=Object.values(cnt).filter(v=>v>=Math.max(4,total/80)).length;
+ let lr=4+(U>=220?2:U>=140?1.5:U>=80?1:U>=40?.5:0)+(LW>=30?1.5:LW>=18?1:LW>=8?.5:0)+(cw.length>150&&U/cw.length>.55?.5:0)-(rp>=3?.5:0);
+ const cm=['because','although','though','which','who','whose','whom','if','unless','when','while','whereas','since','whether','where','even though','so that','in order to'].filter(x=>has(x)).length;
+ const tv=[/ (was|were|did|had) |\b[a-z]{3,}ed /.test(low),/ (will|'ll|going to) /.test(low),/ (have|has|had|'ve) (been|[a-z]+ed|[a-z]+en|done|made|seen|gone|got) /.test(low),/ (would|could|might) /.test(low),/ (is|are|was|were|been|be) [a-z]+(ed|en) /.test(low)].filter(Boolean).length;
+ let gr=4.5+(cm>=8?2:cm>=6?1.5:cm>=4?1:cm>=2?.5:0)+tv*.4+(total>350?.5:0);
+ const c=x=>Math.max(3,Math.min(9,Math.round(x)));fc=c(fc);lr=c(lr);gr=Math.min(8,c(gr));
+ let pr=c((fc+lr+gr)/3);const cap=total<60?3:total<150?5:9;fc=Math.min(fc,cap);lr=Math.min(lr,cap);gr=Math.min(gr,cap);pr=Math.min(pr,cap);
+ const m=(fc+lr+gr+pr)/4,f=Math.floor(m),r=m-f,ov=r<.25?f:r<.75?f+.5:f+1;
+ return{ov,fc,lr,gr,pr,total};
+}
+function sBandHtml(b){
+ if(!b)return '<div class="sband none"><b>ব্যান্ড দেওয়া যায়নি</b><p>খুব কম লেখা পাওয়া গেছে। ব্যান্ড পেতে "কথা থেকে লেখা" মোডে উত্তর দিন, অথবা রেকর্ড মোডে থাকলে নিচের বক্সে উত্তর টাইপ করুন।</p></div>';
+ const r=(l,v)=>'<div><span>'+l+'</span><b>'+v+'</b></div>';
+ return '<div class="sband"><div class="big"><span>আনুমানিক ব্যান্ড</span><b>'+b.ov.toFixed(1)+'</b></div><div class="parts">'+r('Fluency & Coherence',b.fc)+r('Lexical Resource',b.lr)+r('Grammar',b.gr)+r('Pronunciation*',b.pr)+'</div><p class="note">এটা অ্যাপের আনুমানিক হিসাব: উত্তরের দৈর্ঘ্য, linking words, শব্দভান্ডার আর বাক্যের গঠন দেখে। *উচ্চারণ অ্যাপ মাপতে পারে না, তাই বাকি তিনটার গড় ধরা হয়েছে। আসল পরীক্ষায় ±১ ব্যান্ড কম-বেশি হতে পারে।</p></div>';
+}
 function finishS(T,SP,A,n,D){
  D=D||SP.map(()=>0);stopTimer();stopAudio();stopDict();awake(false);$('submit').hidden=false;cur={mod:'S'};setMod('Speaking · Test '+n);$('exit').hidden=true;$('nav').hidden=true;view='result';
- addHist('S',n,null,words(A.join(' ')).length+' শব্দ বলেছেন');
+ const SB=sBand(SP,A,D);addHist('S',n,SB?SB.ov:null,words(A.join(' ')).length+' শব্দ বলেছেন');
  const para=s=>String(s||'').split(/\n+/).map(p=>'<p>'+esc(p)+'</p>').join('');
- app.innerHTML='<div class="res"><h2>Speaking শেষ</h2><p class="lead">আপনার উত্তরের বিশ্লেষণ, তারপর নমুনা উত্তর।</p>'+analyse(SP,A,D)+
+ app.innerHTML='<div class="res"><h2>Speaking শেষ</h2><p class="lead">আপনার উত্তরের বিশ্লেষণ, তারপর নমুনা উত্তর।</p>'+sBandHtml(SB)+analyse(SP,A,D)+
  '<h3 class="bn" style="margin-top:22px">নিজে যাচাই করুন</h3>'+checklist(CKS,'cks-'+n)+
  '<details open><summary>Part 2-এর নমুনা উত্তর (Band 8)</summary><div class="tr">'+para(T.part2.model)+'</div></details>'+
  (T.part3model&&T.part3model.length?'<details><summary>Part 3-এর নমুনা উত্তর</summary><div class="tr">'+T.part3model.map((x,k)=>'<p><b>'+esc(T.part3[k]||'')+'</b></p><p>'+esc(x)+'</p>').join('')+'</div></details>':'')+
